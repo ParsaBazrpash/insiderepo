@@ -1,0 +1,8 @@
+{
+  "name": "@fixture/api",
+  "private": true,
+  "main": "src/index.ts",
+  "dependencies": {
+    "@fixture/shared": "workspace:*"
+  }
+}

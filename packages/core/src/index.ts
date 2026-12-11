@@ -1,20 +1,26 @@
+export { analyzeRepository } from "@insiderepo/analyzer";
+export type {
+  AnalysisProgress,
+  ScanLimits,
+  ScanOptions,
+} from "@insiderepo/analyzer";
 import { findDependencyCycles } from "@insiderepo/graph";
-import type { ArchitectureGraph } from "@insiderepo/shared";
+import type { KnowledgeGraph } from "@insiderepo/shared";
 
 export type GraphSummary = {
   nodes: number;
   relationships: number;
   cycles: number;
-  certainRelationships: number;
+  verifiedRelationships: number;
 };
 
-export function summarizeGraph(graph: ArchitectureGraph): GraphSummary {
+export function summarizeGraph(graph: KnowledgeGraph): GraphSummary {
   return {
     nodes: graph.nodes.length,
     relationships: graph.edges.length,
     cycles: findDependencyCycles(graph.edges).length,
-    certainRelationships: graph.edges.filter(
-      (edge) => edge.confidence === "certain",
+    verifiedRelationships: graph.edges.filter(
+      (edge) => edge.confidence === "verified",
     ).length,
   };
 }

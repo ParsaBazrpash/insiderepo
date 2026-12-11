@@ -12,10 +12,12 @@
   "scripts": {
     "build": "tsup",
     "lint": "eslint .",
+    "smoke": "node dist/index.js detect src/example.ts",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "@insiderepo/analyzer": "workspace:*",
+    "@insiderepo/graph": "workspace:*",
     "commander": "^14.0.2"
   }
 }

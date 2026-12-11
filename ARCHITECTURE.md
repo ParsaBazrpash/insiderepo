@@ -36,6 +36,8 @@ Dependencies point inward: `web` and `cli` may call `core`; `core` calls `analyz
 7. Run graph algorithms and materialize UI projections.
 8. Cache by analysis version plus content fingerprint. Never use caches as evidence after their input changes.
 
+Steps 1–7 are implemented in the analyzer and graph packages. Persistent caching remains deferred until the live local server can own cache invalidation. The analyzer streams phase progress, accepts an `AbortSignal`, and produces schema `1.0.0` graphs.
+
 ## Evidence and confidence
 
 `certain` means a parser/resolver found direct syntax or configuration evidence. `inferred` means a documented framework convention supports the relationship. `unknown` records an unresolved relationship and must not render as fact. Each edge stores one or more repository-relative file/line/column locations.
@@ -49,6 +51,7 @@ Language adapters return common facts rather than graph/UI objects. A future ada
 - Next.js supplies a maintained React application and local server packaging.
 - React Flow handles graph interaction; ELK.js will run in a worker for deterministic layered layout once dynamic graphs land.
 - TypeScript Compiler API is preferred to Tree-sitter for first-release JS/TS semantics. Tree-sitter remains suitable for future syntax-first adapters.
+- The current adapter uses the TypeScript parser for safe syntax trees and a bounded, inventory-backed resolver. It does not create or execute a language service or load repository modules.
 - pnpm workspaces enforce package boundaries with a single lockfile.
 - Vitest covers unit/integration behavior; Playwright arrives with end-to-end workflows in milestone 3.
 - Data remains in memory or local cache. No database or hosted service is justified for the first release.

@@ -11,6 +11,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@insiderepo/analyzer": "workspace:*",
     "@insiderepo/graph": "workspace:*",
     "@insiderepo/shared": "workspace:*"
   }

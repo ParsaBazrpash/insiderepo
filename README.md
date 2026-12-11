@@ -4,7 +4,7 @@
 
 InsideRepo is an open-source, local-first codebase intelligence platform that turns software repositories into interactive architecture maps. The first release targets JavaScript and TypeScript and keeps analysis on the developer's machine.
 
-> Status: early alpha. The repository currently provides the application shell, shared graph contracts, path/language detection, and deterministic cycle detection. Full repository parsing is the next milestone.
+> Status: early alpha. The repository now includes a production static-analysis engine for JavaScript and TypeScript, plus the interactive application shell. Connecting live analysis to the browser is the next milestone.
 
 ## Quick start
 
@@ -21,6 +21,13 @@ Open `http://localhost:3000`. Run all quality gates with:
 pnpm validate
 ```
 
+Analyze a repository and emit its versioned knowledge graph:
+
+```bash
+pnpm --filter @insiderepo/cli build
+node packages/cli/dist/index.js analyze /path/to/repository --output graph.json --progress
+```
+
 ## Workspace
 
 | Path                | Responsibility                                  |
@@ -35,12 +42,13 @@ pnpm validate
 
 ## Current limitations
 
-- Repository traversal and TypeScript semantic import extraction are not implemented yet.
-- The web canvas shows this workspace's milestone-one architecture dataset; it does not yet import arbitrary repositories.
-- GitHub import, source navigation, exports, call paths, and impact analysis are roadmap items.
-- Only JavaScript and TypeScript file paths are recognized. Other languages are not claimed as supported.
+- The web canvas still shows this workspace's foundation dataset; the live analyzer-to-UI transport is the next milestone.
+- Static calls are resolved for unambiguous local/imported identifier calls and `this.method()` calls. Runtime dispatch, computed properties, reflection, and data flow are intentionally not guessed.
+- Next.js App Router/Pages API and conventional Express router calls are supported. Custom framework wrappers may remain unrecognized.
+- GitHub import, embedded source viewing, and visual exports remain roadmap items.
+- Only JavaScript and TypeScript are analyzed semantically. Other languages are not claimed as supported.
 
-Read [PRODUCT.md](PRODUCT.md), [ARCHITECTURE.md](ARCHITECTURE.md), and [ROADMAP.md](ROADMAP.md) for the complete specification and delivery plan.
+Read [docs/STATIC_ANALYSIS.md](docs/STATIC_ANALYSIS.md), [PRODUCT.md](PRODUCT.md), [ARCHITECTURE.md](ARCHITECTURE.md), and [ROADMAP.md](ROADMAP.md) for the supported analysis surface and delivery plan.
 
 ## Community
 

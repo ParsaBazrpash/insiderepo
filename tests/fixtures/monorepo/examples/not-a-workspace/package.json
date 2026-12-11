@@ -1,0 +1,7 @@
+{
+  "name": "example-only",
+  "private": true,
+  "dependencies": {
+    "express": "^5.0.0"
+  }
+}

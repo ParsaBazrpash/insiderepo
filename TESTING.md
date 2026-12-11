@@ -2,7 +2,7 @@
 
 ## Quality gates
 
-`pnpm validate` runs formatting checks, ESLint, strict TypeScript checks, Vitest suites, package builds, and the production Next.js build. CI uses the committed lockfile and the same command.
+`pnpm validate` runs formatting checks, ESLint, strict TypeScript checks, Vitest suites, package builds, the production Next.js build, and a built-CLI runtime smoke test. CI uses the committed lockfile and the same command.
 
 ## Test layers
 
@@ -23,6 +23,8 @@ Fixtures are minimal, self-contained, license-compatible, and never execute duri
 - Re-exports, overloaded declarations, anonymous/default exports, and syntax errors.
 - Ignored/generated directories, symlinks, binary/large files, Unicode paths, and permission errors.
 - Acyclic, single-cycle, overlapping-cycle, and self-cycle graphs.
+
+The M1 suite implements these as focused scanner/analyzer fixtures and graph unit tests. It currently contains conformance coverage for simple TypeScript, React, Next.js routes, Express APIs, npm workspaces, circular imports, TypeScript aliases, unresolved imports, malformed source, size limits, custom exclusions, cancellation, and external symlinks. Future changes to analysis behavior must extend these fixtures instead of replacing them with mocked graph output.
 
 ## Manual release checks
 

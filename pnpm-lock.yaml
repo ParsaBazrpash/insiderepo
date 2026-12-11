@@ -84,18 +84,30 @@ importers:
       '@insiderepo/shared':
         specifier: workspace:*
         version: link:../shared
+      ignore:
+        specifier: ^7.0.5
+        version: 7.0.17
+      typescript:
+        specifier: ^5.9.3
+        version: 5.9.3
 
   packages/cli:
     dependencies:
       '@insiderepo/analyzer':
         specifier: workspace:*
         version: link:../analyzer
+      '@insiderepo/graph':
+        specifier: workspace:*
+        version: link:../graph
       commander:
         specifier: ^14.0.2
         version: 14.0.3
 
   packages/core:
     dependencies:
+      '@insiderepo/analyzer':
+        specifier: workspace:*
+        version: link:../analyzer
       '@insiderepo/graph':
         specifier: workspace:*
         version: link:../graph

@@ -1,0 +1,5 @@
+{
+  "name": "simple-typescript",
+  "private": true,
+  "main": "src/index.ts"
+}
