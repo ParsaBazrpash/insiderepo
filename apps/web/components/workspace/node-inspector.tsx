@@ -1,6 +1,12 @@
 "use client";
 
-import { GraphIndex, analyzeChangeImpact } from "@insiderepo/graph";
+import {
+  CALL_PATH_LIMITATION,
+  GraphIndex,
+  IMPACT_LIMITATION,
+  exploreStaticCallPaths,
+  inspectChangeImpact,
+} from "@insiderepo/graph";
 import type { GraphEdge, GraphNode, KnowledgeGraph } from "@insiderepo/shared";
 import {
   ArrowDownLeft,
@@ -24,6 +30,11 @@ export function NodeInspector({
   selectedEdge,
   onNavigate,
   onShowImpact,
+  onShowPaths,
+  impactDepth,
+  callDepth,
+  onImpactDepth,
+  onCallDepth,
 }: {
   graph: KnowledgeGraph;
   sources: Readonly<Record<string, string>>;
@@ -31,6 +42,11 @@ export function NodeInspector({
   selectedEdge?: GraphEdge;
   onNavigate: (id: string) => void;
   onShowImpact: (id: string) => void;
+  onShowPaths: (id: string) => void;
+  impactDepth: number;
+  callDepth: number;
+  onImpactDepth: (depth: number) => void;
+  onCallDepth: (depth: number) => void;
 }) {
   const index = useMemo(() => new GraphIndex(graph), [graph]);
   if (!selectedNode && !selectedEdge)
@@ -72,9 +88,13 @@ export function NodeInspector({
           ),
       )
     : [];
-  const impact = analyzeChangeImpact(graph, relationshipNodeId, {
-    maxDepth: 5,
+  const impact = inspectChangeImpact(graph, relationshipNodeId, {
+    maxDepth: impactDepth,
     maxResults: 50,
+  });
+  const calls = exploreStaticCallPaths(graph, node.id, {
+    maxDepth: callDepth,
+    maxPaths: 8,
   });
   const sourcePath = node.path ?? node.source?.file;
   const source = sourcePath ? sources[sourcePath] : undefined;
@@ -114,7 +134,7 @@ export function NodeInspector({
           >
             <GitBranch size={14} />
             <span>Impact</span>
-            <b>{impact.impacted.length}</b>
+            <b>{impact.direct.length + impact.transitive.length}</b>
           </button>
         </div>
 
@@ -162,26 +182,181 @@ export function NodeInspector({
             onNavigate={onNavigate}
           />
         )}
-        {impact.impacted.length > 0 && (
-          <section className="inspector-section impact-summary">
-            <h3>
-              <GitBranch size={14} /> Potential change impact
-            </h3>
+        <section className="inspector-section impact-summary">
+          <h3>
+            <GitBranch size={14} /> Potential change impact
+          </h3>
+          <p>{IMPACT_LIMITATION}</p>
+          <label className="depth-field">
+            Traversal depth
+            <input
+              type="number"
+              min={1}
+              max={12}
+              value={impactDepth}
+              aria-label="Impact traversal depth"
+              onChange={(event) => onImpactDepth(Number(event.target.value))}
+            />
+          </label>
+          <p>
+            {impact.direct.length} direct and {impact.transitive.length}{" "}
+            transitive dependents
+            {impact.truncated ? " (truncated)" : ""}.
+          </p>
+          <ImpactPaths
+            graph={graph}
+            items={[...impact.direct, ...impact.transitive].slice(0, 8)}
+            onNavigate={onNavigate}
+          />
+          {impact.cycles.length > 0 && (
             <p>
-              {impact.impacted.length} graph entities may depend on this
-              selection through supported static relationships.
+              {impact.cycles.length} circular dependency group
+              {impact.cycles.length === 1 ? "" : "s"} intersect this traversal
+              and were not expanded forever.
             </p>
-            <button
-              className="button button--secondary button--small"
-              type="button"
-              onClick={() => onShowImpact(relationshipNodeId)}
+          )}
+          {impact.relatedTests.length > 0 && (
+            <div className="related-tests">
+              <strong>Related tests</strong>
+              {impact.relatedTests.slice(0, 6).map((test) => (
+                <button
+                  type="button"
+                  key={test.nodeId}
+                  onClick={() => onNavigate(test.nodeId)}
+                >
+                  {test.path ?? test.nodeId}
+                  <small>
+                    {test.match} · {test.confidence}
+                    {test.evidence[0]
+                      ? ` · ${test.evidence[0].file}:${test.evidence[0].line}`
+                      : ""}
+                  </small>
+                </button>
+              ))}
+            </div>
+          )}
+          <button
+            className="button button--secondary button--small"
+            type="button"
+            onClick={() => onShowImpact(relationshipNodeId)}
+          >
+            Highlight impact <ChevronRight size={14} />
+          </button>
+        </section>
+        <section className="inspector-section">
+          <h3>
+            <Route size={14} /> Static call paths
+          </h3>
+          <p>{CALL_PATH_LIMITATION}</p>
+          <label className="depth-field">
+            Call depth
+            <input
+              type="number"
+              min={1}
+              max={12}
+              value={callDepth}
+              aria-label="Call path depth"
+              onChange={(event) => onCallDepth(Number(event.target.value))}
+            />
+          </label>
+          {calls.paths.length === 0 &&
+            calls.unresolved.length === 0 &&
+            calls.unsupported.length === 0 && (
+              <p>No supported static calls start at this selection.</p>
+            )}
+          {calls.paths.slice(0, 6).map((path, index) => (
+            <p key={path.id}>
+              Path {index + 1} · {path.confidence} ·{" "}
+              {path.nodeIds
+                .map(
+                  (id) =>
+                    graph.nodes.find((item) => item.id === id)?.name ?? id,
+                )
+                .join(" → ")}
+            </p>
+          ))}
+          {calls.unresolved.slice(0, 4).map((step) => (
+            <p key={`${step.edgeId ?? step.callee}`}>
+              Unresolved call{step.callee ? ` ${step.callee}` : ""}
+              {step.evidence[0]
+                ? ` at ${step.evidence[0].file}:${step.evidence[0].line}`
+                : ""}
+            </p>
+          ))}
+          {calls.unsupported.slice(0, 4).map((step) => (
+            <p
+              key={`${step.message ?? "unsupported"}:${step.evidence[0]?.line ?? 0}`}
             >
-              Open impact graph <ChevronRight size={14} />
-            </button>
-          </section>
-        )}
+              Unsupported call
+              {step.evidence[0]
+                ? ` at ${step.evidence[0].file}:${step.evidence[0].line}`
+                : ""}
+              . {step.message}
+            </p>
+          ))}
+          <button
+            className="button button--secondary button--small"
+            type="button"
+            onClick={() => onShowPaths(node.id)}
+          >
+            Open call paths <ChevronRight size={14} />
+          </button>
+        </section>
       </div>
     </aside>
+  );
+}
+
+function ImpactPaths({
+  graph,
+  items,
+  onNavigate,
+}: {
+  graph: KnowledgeGraph;
+  items: readonly {
+    nodeId: string;
+    depth: number;
+    direct: boolean;
+    steps: readonly {
+      kind: string;
+      confidence: string;
+      evidence: readonly { file: string; line: number; column: number }[];
+    }[];
+  }[];
+  onNavigate: (id: string) => void;
+}) {
+  if (items.length === 0)
+    return <p>No supported dependents within this depth.</p>;
+  return (
+    <div className="inspector-list">
+      {items.map((item) => {
+        const target = graph.nodes.find((node) => node.id === item.nodeId);
+        const evidence = item.steps[0]?.evidence[0];
+        return (
+          <button
+            type="button"
+            key={item.nodeId}
+            onClick={() => onNavigate(item.nodeId)}
+          >
+            <span>
+              <b>
+                {target?.name ?? item.nodeId} ·{" "}
+                {item.direct ? "direct" : `depth ${item.depth}`}
+              </b>
+              <small>
+                {item.steps
+                  .map((step) => `${step.kind} (${step.confidence})`)
+                  .join(" → ")}
+                {evidence
+                  ? ` · ${evidence.file}:${evidence.line}:${evidence.column}`
+                  : ""}
+              </small>
+            </span>
+            <ChevronRight size={13} />
+          </button>
+        );
+      })}
+    </div>
   );
 }
 

@@ -21,7 +21,7 @@ Next.js UI → filters → ELK layout → React Flow → inspector / exports
 - `graph`: cycle detection, hierarchy, traversal, projections, and export transformations. Pure functions where possible.
 - `core`: use-case orchestration, limits, cancellation, caching, and progress events.
 - `cli`: command parsing, repository validation, local server lifecycle, and browser launch.
-- `web`: rendering, interaction state, layout workers, source inspection, and exports.
+- `web`: rendering, interaction state, layout workers, source inspection, search, onboarding, revision comparison, and filtered diagram exports.
 
 Dependencies point inward: `web` and `cli` may call `core`; `core` calls `analyzer` and `graph`; all may depend on `shared`. Analysis packages never import UI code.
 
@@ -36,7 +36,7 @@ Dependencies point inward: `web` and `cli` may call `core`; `core` calls `analyz
 7. Run graph algorithms and materialize UI projections.
 8. Cache by analysis version plus content fingerprint. Never use caches as evidence after their input changes.
 
-Steps 1–7 are implemented in the analyzer and graph packages. Persistent caching remains deferred until the live local server can own cache invalidation. The analyzer streams phase progress, accepts an `AbortSignal`, and produces schema `1.0.0` graphs.
+Steps 1–7 are implemented in the analyzer and graph packages. Persistent caching remains deferred until the live local server can own cache invalidation. The analyzer streams phase progress, accepts an `AbortSignal`, and produces schema `1.0.0` graphs. Revision comparison repeats steps 1–7 for two archived Git trees and diffs the resulting graphs in `graph`. The browser never receives unrestricted filesystem access; comparison runs in the local Next.js route.
 
 ## Evidence and confidence
 

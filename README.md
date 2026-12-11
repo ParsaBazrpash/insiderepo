@@ -4,7 +4,7 @@
 
 InsideRepo is an open-source, local-first codebase intelligence platform that turns software repositories into interactive architecture maps. The first release targets JavaScript and TypeScript and keeps analysis on the developer's machine.
 
-> Status: early alpha. The production JavaScript/TypeScript analyzer is connected to a responsive, evidence-backed architecture explorer. Local paths and public GitHub repositories can be analyzed from the browser UI.
+> Status: early alpha. The production JavaScript/TypeScript analyzer is connected to a responsive architecture explorer with evidence-backed impact, static call paths, onboarding, Git revision comparison, search, and filtered diagram export. None of these features execute repository code or require an AI service.
 
 ## Quick start
 
@@ -15,7 +15,9 @@ pnpm install
 pnpm dev
 ```
 
-Open `http://localhost:3000`. Run all quality gates with:
+Open `http://localhost:3000`. In the workspace, use the mode menu for change impact, static call paths, the onboarding guide, and Git revision comparison. Diagram export writes the current filtered view as Mermaid, SVG, PNG, or JSON.
+
+Run all quality gates with:
 
 ```bash
 pnpm validate
@@ -50,10 +52,14 @@ node packages/cli/dist/index.js analyze /path/to/repository --output graph.json 
 
 ## Current limitations
 
-- Static calls are resolved for unambiguous local/imported identifier calls and `this.method()` calls. Runtime dispatch, computed properties, reflection, and data flow are intentionally not guessed.
+- Change impact and call paths describe supported static relationships. They identify potential effects and discoverable paths; they are not runtime traces and do not guarantee runtime behavior.
+- Static calls are resolved for unambiguous local/imported identifier calls and `this.method()` calls. Other call shapes are reported as unsupported. Runtime dispatch, computed properties, reflection, and data flow are not guessed.
+- Related tests are discovered from imports, calls, and `*.test` / `*.spec` / `__tests__` filename conventions. A convention match is inferred and does not prove that the test exercises the selection.
+- Revision comparison requires a local Git working tree. It re-analyzes archived trees and does not check out or execute either revision. Public GitHub downloads and the bundled demo have no Git history to compare.
+- Diagram export matches the current filtered view. Mermaid and SVG are structural drawings, not pixel copies of the ELK canvas. PNG is a rasterization of that SVG.
 - Next.js App Router/Pages API and conventional Express router calls are supported. Custom framework wrappers may remain unrecognized.
 - Public GitHub import supports repositories whose archive fits the documented safety limits; private repository authentication is not implemented.
-- JSON graph export is available. SVG, PNG, and Mermaid visual exports remain roadmap items.
+- The onboarding guide only lists evidence found in the indexed graph. Hidden files, credentials, and unrecognized data-access wrappers stay absent.
 - Browser source previews are bounded to 200 files and 2.5 MB per response. Large graphs use detail-level caps instead of rendering every node.
 - Only JavaScript and TypeScript are analyzed semantically. Other languages are not claimed as supported.
 

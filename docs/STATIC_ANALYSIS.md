@@ -23,6 +23,8 @@ Framework conventions add Next.js App Router HTTP exports, Pages API files, and 
 
 InsideRepo does not guess computed imports, runtime dependency injection, reflection, monkey patching, polymorphic dispatch, arbitrary Express wrappers, or calls through ambiguous/property-valued expressions. Failed local/alias/workspace resolution creates an `unresolved-reference` node, unresolved edge, and diagnostic instead of a fabricated target.
 
+Identifier calls that import a missing export, or that match more than one local declaration, become unresolved `calls` edges. Calls with no unique local or imported target, including external package calls and property calls other than `this.method()`, produce `call-unsupported` diagnostics and no invented callee. Each file keeps at most 40 of these call diagnostics.
+
 ## Graph schema
 
 Schema `1.0.0` contains repository, directory, file, module, function, class, interface, type, method, API endpoint, external-package, and unresolved-reference nodes. Edges contain a stable ID, relationship kind, confidence, provenance, and zero or more exact source references.
@@ -37,7 +39,19 @@ Provenance values distinguish filesystem inventory, syntax, TypeScript resolutio
 
 ## Graph queries
 
-`@insiderepo/graph` provides indexed direct, transitive, and reverse dependencies; iterative strongly connected component detection for dependency cycles; bounded reverse change-impact traversal with evidence paths; module grouping; and stable JSON serialization. Unresolved edges are excluded from dependency traversal and cycle claims.
+`@insiderepo/graph` provides indexed direct, transitive, and reverse dependencies; iterative strongly connected component detection for dependency cycles; bounded reverse change-impact traversal with evidence paths; module grouping; and stable JSON serialization. Unresolved edges are excluded from dependency traversal, impact claims, and cycle claims.
+
+`inspectChangeImpact` separates direct and transitive dependents, keeps the shortest evidence path, records cycles instead of looping, and stops at a caller-supplied depth. Related tests come from verified or inferred import/call edges out of test files, or from an inferred `*.test` / `*.spec` / `__tests__` filename convention. The report states that these are potential effects, not runtime guarantees.
+
+`exploreStaticCallPaths` walks resolved `calls` edges from an entry point or function, returns multiple simple paths with confidence and source locations, and stops at cycles, unresolved edges, and the depth limit. Unsupported calls remain diagnostics beside the path. The result is not a runtime trace.
+
+`buildOnboardingGuide` summarizes only facts present on the graph: repository metadata, entry points, high-connectivity modules, recognized configuration files, API endpoints, imports of known database or ORM packages, and test files. Missing sections say that no evidence was found. No AI service is used.
+
+`compareArchitectures` diffs two knowledge graphs by stable id. It reports added and removed files and symbols, dependency target changes, added and removed relationships, and dependency cycles present in the head graph but not the base. A uniquely named declaration whose only difference is its source offset is not listed as removed. `compareRepositoryRevisions` in `@insiderepo/core` resolves two Git commits, extracts each with `git archive`, analyzes the trees, and deletes the temporary copies. It does not check out the revisions or execute their code.
+
+`GraphSearchIndex` searches indexed files, directories, functions, classes, interfaces, type aliases, modules, and API endpoints. Results are ranked by name and path and returned in stable order.
+
+`exportMermaid`, `exportSvg`, and `exportDiagramJson` serialize the node and edge set the caller passes. The workspace passes the current filtered projection, so exports follow the active selection and filters. PNG download rasterizes the SVG in the browser.
 
 ## API
 

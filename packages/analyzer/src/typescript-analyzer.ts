@@ -72,6 +72,7 @@ export async function analyzeTypeScriptRepository(
   const diagnostics: AnalysisDiagnostic[] = [];
   const symbolsByFile = new Map<string, FileSymbols>();
   const pendingCalls: PendingCall[] = [];
+  const callDiagnosticsByFile = new Map<string, number>();
   const pendingInheritance: PendingInheritance[] = [];
   const pendingExports: PendingExport[] = [];
   const pendingReExports: PendingReExport[] = [];
@@ -825,8 +826,8 @@ export async function analyzeTypeScriptRepository(
       node.expression.getStart(sourceFile),
       node.expression.getEnd(),
     );
+    counters.calls += 1;
     if (ts.isIdentifier(node.expression)) {
-      counters.calls += 1;
       pendingCalls.push({
         caller,
         file: filePath,
@@ -834,19 +835,57 @@ export async function analyzeTypeScriptRepository(
         evidence,
         importBinding: fileSymbols.imports.get(node.expression.text),
       });
-    } else if (
+      return;
+    }
+    if (
       currentClass &&
       ts.isPropertyAccessExpression(node.expression) &&
       node.expression.expression.kind === ts.SyntaxKind.ThisKeyword
     ) {
+      const methodName = node.expression.name.text;
       const target = fileSymbols.classMethods
         .get(currentClass)
-        ?.get(node.expression.name.text);
+        ?.get(methodName);
       if (target) {
-        counters.calls += 1;
         addEdge(caller, target, "calls", "verified", "syntax", [evidence]);
+        return;
       }
+      const unresolvedId = stableId(
+        "unresolved-call",
+        `${filePath}:this.${methodName}`,
+      );
+      addNode({
+        id: unresolvedId,
+        kind: "unresolved-reference",
+        name: `this.${methodName}`,
+        path: filePath,
+        source: evidence,
+      });
+      addEdge(
+        caller,
+        unresolvedId,
+        "calls",
+        "unresolved",
+        "syntax",
+        [evidence],
+        {
+          specifier: `this.${methodName}`,
+        },
+      );
+      noteCallDiagnostic(
+        "call-unresolved",
+        `Could not resolve this.${methodName}() to a declared method.`,
+        filePath,
+        evidence,
+      );
+      return;
     }
+    noteCallDiagnostic(
+      "call-unsupported",
+      "This call is not an unambiguous identifier or this.method() call, so no static execution path was created.",
+      filePath,
+      evidence,
+    );
   }
 
   function detectExpressRoute(
@@ -1033,7 +1072,7 @@ export async function analyzeTypeScriptRepository(
         pending.callee,
         pending.importBinding,
       );
-      if (target)
+      if (target) {
         addEdge(
           pending.caller,
           target,
@@ -1042,6 +1081,61 @@ export async function analyzeTypeScriptRepository(
           pending.importBinding ? "typescript-resolution" : "syntax",
           [pending.evidence],
         );
+        continue;
+      }
+      const binding = pending.importBinding;
+      const declarations =
+        symbolsByFile.get(pending.file)?.declarations.get(pending.callee) ?? [];
+      if (binding?.resolution.kind === "external") {
+        noteCallDiagnostic(
+          "call-unsupported",
+          `Call to '${pending.callee}' targets external package '${binding.resolution.packageName}' and was not expanded into a local path.`,
+          pending.file,
+          pending.evidence,
+        );
+        continue;
+      }
+      if (
+        binding?.resolution.kind === "internal" ||
+        binding?.resolution.kind === "unresolved" ||
+        declarations.length > 1
+      ) {
+        const unresolvedId = stableId(
+          "unresolved-call",
+          `${pending.file}:${pending.callee}`,
+        );
+        addNode({
+          id: unresolvedId,
+          kind: "unresolved-reference",
+          name: pending.callee,
+          path: pending.file,
+          source: pending.evidence,
+        });
+        addEdge(
+          pending.caller,
+          unresolvedId,
+          "calls",
+          "unresolved",
+          "syntax",
+          [pending.evidence],
+          { specifier: pending.callee },
+        );
+        noteCallDiagnostic(
+          "call-unresolved",
+          binding
+            ? `Imported name '${pending.callee}' has no resolved local export.`
+            : `Name '${pending.callee}' is ambiguous among ${declarations.length} local declarations.`,
+          pending.file,
+          pending.evidence,
+        );
+        continue;
+      }
+      noteCallDiagnostic(
+        "call-unsupported",
+        `Call to '${pending.callee}' does not resolve to a unique local or imported declaration, so no execution path was created.`,
+        pending.file,
+        pending.evidence,
+      );
     }
     for (const pending of pendingInheritance) {
       const target = resolveSymbol(
@@ -1067,6 +1161,35 @@ export async function analyzeTypeScriptRepository(
           source: pending.evidence,
         });
     }
+  }
+
+  function noteCallDiagnostic(
+    code: "call-unresolved" | "call-unsupported",
+    message: string,
+    filePath: string,
+    evidence: SourceReference,
+  ) {
+    const count = callDiagnosticsByFile.get(filePath) ?? 0;
+    if (count >= 40) {
+      if (count === 40)
+        diagnostics.push({
+          code: "call-diagnostics-truncated",
+          severity: "info",
+          message:
+            "Additional unsupported or unresolved calls in this file were omitted after 40.",
+          path: filePath,
+        });
+      callDiagnosticsByFile.set(filePath, count + 1);
+      return;
+    }
+    callDiagnosticsByFile.set(filePath, count + 1);
+    diagnostics.push({
+      code,
+      severity: "info",
+      message,
+      path: filePath,
+      source: evidence,
+    });
   }
 
   function resolveSymbol(

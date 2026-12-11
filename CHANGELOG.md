@@ -23,8 +23,17 @@ All notable changes follow [Keep a Changelog](https://keepachangelog.com/en/1.1.
 - ELK-powered React Flow projections for architecture, files, modules, supported functions, API routes, cycles, and selected-node impact, exposed only when supported by analysis data.
 - Real repository explorer, module/language filters, minimap, fullscreen, relationship highlighting, confidence/provenance evidence, syntax-highlighted source, and JSON graph export.
 - Analyzer-backed bundled demo fixture and production Playwright journeys across desktop/mobile viewports with automated WCAG AA checks.
+- Change-impact reports with direct and transitive dependents, evidence-bearing dependency paths, configurable depth, cycle handling, and related-test discovery.
+- Static call-path exploration from detected entry points and functions, including unresolved and unsupported call indicators.
+- Deterministic onboarding guides covering overview, entry points, modules, configuration, supported APIs, discoverable data-access imports, tests, and a suggested reading order.
+- Local Git revision comparison that archives and re-analyzes two commits without executing repository code.
+- Indexed search across files, directories, symbols, modules, and API endpoints, with keyboard result navigation and graph focus.
+- Mermaid, SVG, PNG, and JSON export of the current filtered diagram selection.
+- Call diagnostics for unresolved imported or ambiguous callees and for call shapes the analyzer does not expand. Analysis version is `0.3.0`.
 
 ### Known limitations
 
-- Static analysis deliberately omits relationships that require runtime dispatch, computed resolution, or executing repository code.
-- Browser source previews and graph projections are intentionally bounded; visual SVG/PNG/Mermaid export and private GitHub authentication are not yet implemented.
+- Static analysis deliberately omits relationships that require runtime dispatch, computed resolution, or executing repository code. Impact and call paths are potential and discoverable, not observed runtime behavior.
+- Browser source previews and graph projections are intentionally bounded. Private GitHub authentication is not implemented.
+- Revision comparison needs a local Git repository. Downloaded GitHub snapshots and the bundled demo do not include history.
+- Diagram PNG export rasterizes the structural SVG. It is not a screenshot of the interactive ELK layout.

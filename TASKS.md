@@ -26,12 +26,17 @@ Updated: 2026-12-11
 - [x] Add bounded public GitHub import, safe temporary archive extraction, and a clearly labeled analyzer-backed demo repository.
 - [x] Add dark/light themes, keyboard/resizable panels, mobile drawers, loading/error/empty states, and WCAG AA contrast/ARIA validation.
 - [x] Add production Playwright journeys for desktop and mobile landing/workspace flows.
+- [x] Add evidence-backed change impact with direct and transitive dependents, dependency paths, configurable depth, cycle handling, related-test discovery, and visual highlighting.
+- [x] Add a static call-path explorer with entry points, multiple paths, source references, confidence, and unresolved or unsupported call indicators.
+- [x] Add a deterministic onboarding guide for overview, entry points, modules, configuration, APIs, discoverable data access, tests, and reading order.
+- [x] Add local Git revision comparison for added and removed files and symbols, dependency and relationship changes, and newly introduced cycles.
+- [x] Add indexed search across files, directories, functions, classes, interfaces, types, modules, and API endpoints with keyboard navigation and graph focus.
+- [x] Add Mermaid, SVG, PNG, and JSON exports of the current filtered diagram selection.
 
 ## Next — distribution and workflows
 
 - [ ] Add analysis-version/content-fingerprint caching with explicit invalidation.
 - [ ] Complete CLI launch workflow and optional persistent import caching.
-- [ ] Add Mermaid, SVG, and PNG filtered-view exports.
 - [ ] Add URL-addressable selection and filter state.
 
 ## Later

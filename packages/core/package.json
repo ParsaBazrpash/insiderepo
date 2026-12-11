@@ -8,11 +8,13 @@
   },
   "scripts": {
     "lint": "eslint .",
+    "test": "vitest run",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "@insiderepo/analyzer": "workspace:*",
     "@insiderepo/graph": "workspace:*",
-    "@insiderepo/shared": "workspace:*"
+    "@insiderepo/shared": "workspace:*",
+    "tar": "^7.5.2"
   }
 }

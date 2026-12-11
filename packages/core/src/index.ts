@@ -1,4 +1,8 @@
 export { analyzeRepository } from "@insiderepo/analyzer";
+export {
+  compareRepositoryRevisions,
+  RevisionCompareError,
+} from "./compare-revisions";
 export type {
   AnalysisProgress,
   ScanLimits,

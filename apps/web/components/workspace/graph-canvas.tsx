@@ -28,7 +28,7 @@ import {
   Network,
   Package,
 } from "lucide-react";
-import type { GraphProjection } from "../../lib/graph-view";
+import type { GraphProjection, NodeMark } from "../../lib/graph-view";
 import { layoutGraph } from "../../lib/graph-layout";
 
 type CanvasNodeData = Record<string, unknown> & {
@@ -37,6 +37,7 @@ type CanvasNodeData = Record<string, unknown> & {
   cycle: boolean;
   expanded: boolean;
   relationshipCount: number;
+  mark?: NodeMark;
 };
 
 const nodeTypes = { architectureNode: ArchitectureNode };
@@ -116,6 +117,9 @@ export function GraphCanvas({
         cycle: projection.cycleNodeIds.has(node.id),
         expanded: expandedGroups.has(node.id),
         relationshipCount: degrees.get(node.id) ?? 0,
+        ...(projection.nodeMarks.get(node.id)
+          ? { mark: projection.nodeMarks.get(node.id) }
+          : {}),
       },
     }));
   }, [
@@ -124,6 +128,7 @@ export function GraphCanvas({
     positioned,
     projection.cycleNodeIds,
     projection.edges,
+    projection.nodeMarks,
     selectedNodeId,
   ]);
 
@@ -239,7 +244,8 @@ function ArchitectureNode({ data, selected }: NodeProps<Node<CanvasNodeData>>) {
   const Icon = nodeIcon(node.kind);
   return (
     <div
-      className={`architecture-node ${selected ? "architecture-node--selected" : ""} ${data.cycle ? "architecture-node--cycle" : ""}`}
+      className={`architecture-node ${selected ? "architecture-node--selected" : ""} ${data.cycle ? "architecture-node--cycle" : ""} ${data.mark ? `architecture-node--${data.mark}` : ""}`}
+      aria-label={markLabel(node.name, data.mark)}
     >
       <Handle type="target" position={Position.Left} />
       <span
@@ -256,6 +262,7 @@ function ArchitectureNode({ data, selected }: NodeProps<Node<CanvasNodeData>>) {
         {data.cycle && (
           <CircleAlert size={13} aria-label="In dependency cycle" />
         )}
+        {data.mark && <em className="node-mark">{markText(data.mark)}</em>}
         {node.kind === "directory"
           ? data.expanded
             ? "−"
@@ -265,6 +272,17 @@ function ArchitectureNode({ data, selected }: NodeProps<Node<CanvasNodeData>>) {
       <Handle type="source" position={Position.Right} />
     </div>
   );
+}
+
+function markLabel(name: string, mark?: NodeMark): string {
+  return mark ? `${name}, ${markText(mark)}` : name;
+}
+
+function markText(mark: NodeMark): string {
+  if (mark === "impact") return "potential impact";
+  if (mark === "related-test") return "related test";
+  if (mark === "path") return "static path";
+  return mark;
 }
 
 function nodeIcon(kind: GraphNode["kind"]) {

@@ -33,13 +33,23 @@ Exit: a developer can analyze and navigate a medium repository end-to-end.
 
 ## M3 — Distribution and workflows (next)
 
-- CLI local-server lifecycle and package distribution design.
 - CLI local-server lifecycle, package distribution, and release artifacts.
 - Analysis-version/content-fingerprint caching with explicit invalidation.
-- Mermaid/SVG/PNG exports and shareable filtered-view state.
+- URL-addressable selection and filter state.
 - Private GitHub authentication only after an explicit credential design.
 
-Exit: repeatable install-to-map experience with export and documented platform support.
+Filtered Mermaid, SVG, PNG, and JSON exports shipped with M4. Exit: repeatable install-to-map experience with documented platform support.
+
+## M4 — Advanced codebase intelligence (complete)
+
+- Change-impact traversal with evidence paths, configurable depth, cycles, related tests, and highlighted nodes.
+- Static call-path exploration that stays distinct from runtime traces.
+- Deterministic onboarding guide with source links and explicit gaps.
+- Local Git revision comparison of files, symbols, dependencies, relationships, and new cycles.
+- Indexed symbol search with keyboard navigation and graph focus.
+- Filtered-view Mermaid, SVG, PNG, and JSON export.
+
+Exit: each feature is backed by analyzer or graph output, tested, and labeled when evidence is missing or static analysis cannot decide.
 
 ## Later
 

@@ -1,4 +1,13 @@
-import { analyzeChangeImpact, findDependencyCycles } from "@insiderepo/graph";
+import {
+  CALL_PATH_LIMITATION,
+  IMPACT_LIMITATION,
+  exploreStaticCallPaths,
+  findDependencyCycles,
+  inspectChangeImpact,
+  listCallStartNodes,
+  onboardingDiagram,
+  type DiagramMark,
+} from "@insiderepo/graph";
 import type {
   Confidence,
   GraphEdge,
@@ -14,7 +23,12 @@ export type GraphMode =
   | "functions"
   | "api"
   | "cycles"
-  | "impact";
+  | "impact"
+  | "paths"
+  | "guide"
+  | "compare";
+
+export type NodeMark = DiagramMark;
 
 export type GraphFilters = {
   confidence: ReadonlySet<Confidence>;
@@ -22,6 +36,8 @@ export type GraphFilters = {
   showUnresolved: boolean;
   languages: ReadonlySet<"javascript" | "typescript">;
   detailLevel: 1 | 2 | 3;
+  impactDepth: number;
+  callDepth: number;
 };
 
 export type GraphProjection = {
@@ -30,6 +46,8 @@ export type GraphProjection = {
   truncated: boolean;
   totalCandidates: number;
   cycleNodeIds: ReadonlySet<string>;
+  nodeMarks: ReadonlyMap<string, NodeMark>;
+  notice?: string;
 };
 
 export const GRAPH_MODES: ReadonlyArray<{
@@ -68,6 +86,21 @@ export const GRAPH_MODES: ReadonlyArray<{
     label: "Change impact",
     description: "Potential reverse impact from selection",
   },
+  {
+    id: "paths",
+    label: "Call paths",
+    description: "Statically discoverable calls, not runtime traces",
+  },
+  {
+    id: "guide",
+    label: "Onboarding",
+    description: "Evidence-backed repository reading guide",
+  },
+  {
+    id: "compare",
+    label: "Compare",
+    description: "Architecture differences between Git revisions",
+  },
 ];
 
 const DEPENDENCY_KINDS = new Set<GraphEdge["kind"]>([
@@ -90,6 +123,17 @@ export function availableModes(
     modes.add("api");
   if (findDependencyCycles(graph.edges).length > 0) modes.add("cycles");
   if (selectedNodeId) modes.add("impact");
+  if (
+    graph.edges.some((edge) => edge.kind === "calls") ||
+    graph.diagnostics.some(
+      (diagnostic) =>
+        diagnostic.code === "call-unsupported" ||
+        diagnostic.code === "call-unresolved",
+    )
+  )
+    modes.add("paths");
+  modes.add("guide");
+  modes.add("compare");
   return modes;
 }
 
@@ -101,10 +145,13 @@ export function projectGraph(
     selectedNodeId?: string;
     expandedGroups?: ReadonlySet<string>;
     query?: string;
+    focusedPathId?: string;
   } = {},
 ): GraphProjection {
   const cycles = findDependencyCycles(graph.edges);
   const cycleNodeIds = new Set(cycles.flatMap((cycle) => cycle.nodeIds));
+  const nodeMarks = new Map<string, NodeMark>();
+  let notice: string | undefined;
   let candidates: GraphNode[];
   let candidateEdges: GraphEdge[];
 
@@ -158,7 +205,12 @@ export function projectGraph(
       .filter((edge) => ids.has(edge.source) && ids.has(edge.target));
   } else if (mode === "functions") {
     const kinds = new Set<GraphNodeKind>(["function", "method", "class"]);
-    candidates = graph.nodes.filter((node) => kinds.has(node.kind));
+    candidates = graph.nodes.filter(
+      (node) =>
+        kinds.has(node.kind) ||
+        ((node.kind === "interface" || node.kind === "type") &&
+          node.id === options.selectedNodeId),
+    );
     const ids = new Set(candidates.map((node) => node.id));
     candidateEdges = graph.edges.filter(
       (edge) =>
@@ -179,8 +231,50 @@ export function projectGraph(
     candidates = graph.nodes.filter((node) => cycleNodeIds.has(node.id));
     const cycleEdgeIds = new Set(cycles.flatMap((cycle) => cycle.edgeIds));
     candidateEdges = graph.edges.filter((edge) => cycleEdgeIds.has(edge.id));
+  } else if (mode === "paths") {
+    const selected = options.selectedNodeId;
+    notice = CALL_PATH_LIMITATION;
+    if (!selected) {
+      candidates = [...listCallStartNodes(graph)];
+      candidateEdges = [];
+    } else {
+      const exploration = exploreStaticCallPaths(graph, selected, {
+        maxDepth: filters.callDepth,
+        maxPaths: 25,
+      });
+      const focused = exploration.paths.find(
+        (path) => path.id === options.focusedPathId,
+      );
+      const pathNodes = focused
+        ? focused.nodeIds
+        : exploration.paths.flatMap((path) => path.nodeIds);
+      const ids = new Set<string>([selected, ...pathNodes]);
+      for (const step of exploration.unresolved) if (step.to) ids.add(step.to);
+      for (const id of ids) if (id !== selected) nodeMarks.set(id, "path");
+      candidates = graph.nodes.filter((node) => ids.has(node.id));
+      candidateEdges = graph.edges.filter(
+        (edge) =>
+          edge.kind === "calls" && ids.has(edge.source) && ids.has(edge.target),
+      );
+      if (exploration.truncated)
+        notice = `${notice} Traversal stopped at the configured depth or path limit.`;
+      if (exploration.unsupported.length > 0)
+        notice = `${notice} ${exploration.unsupported.length} unsupported call${exploration.unsupported.length === 1 ? "" : "s"} were not expanded.`;
+    }
+  } else if (mode === "guide") {
+    const diagram = onboardingDiagram(graph);
+    candidates = [...diagram.nodes];
+    candidateEdges = [...diagram.edges];
+    notice =
+      "Onboarding map of discovered entry points, modules, routes, and tests.";
+  } else if (mode === "compare") {
+    candidates = [];
+    candidateEdges = [];
+    notice =
+      "Compare two Git revisions of this local repository. Static differences only.";
   } else {
     const selected = options.selectedNodeId;
+    notice = IMPACT_LIMITATION;
     if (!selected)
       return {
         nodes: [],
@@ -188,19 +282,28 @@ export function projectGraph(
         truncated: false,
         totalCandidates: 0,
         cycleNodeIds,
+        nodeMarks,
+        notice,
       };
-    const impact = analyzeChangeImpact(graph, selected, {
-      maxDepth: 6,
+    const impact = inspectChangeImpact(graph, selected, {
+      maxDepth: filters.impactDepth,
       maxResults: 300,
     });
-    const ids = new Set([
+    const impacted = [...impact.direct, ...impact.transitive];
+    for (const item of impacted) nodeMarks.set(item.nodeId, "impact");
+    for (const test of impact.relatedTests)
+      nodeMarks.set(test.nodeId, "related-test");
+    const ids = new Set<string>([
       selected,
-      ...impact.impacted.map((item) => item.nodeId),
+      ...impacted.map((item) => item.nodeId),
+      ...impact.relatedTests.map((test) => test.nodeId),
     ]);
     candidates = graph.nodes.filter((node) => ids.has(node.id));
     candidateEdges = graph.edges.filter(
       (edge) => ids.has(edge.source) && ids.has(edge.target),
     );
+    if (impact.truncated)
+      notice = `${notice} Results stopped at the configured depth or result limit.`;
   }
 
   candidates = candidates.filter((node) => {
@@ -260,13 +363,38 @@ export function projectGraph(
   candidateEdges = candidateEdges.filter(
     (edge) => visibleIds.has(edge.source) && visibleIds.has(edge.target),
   );
+  for (const id of [...nodeMarks.keys()])
+    if (!visibleIds.has(id)) nodeMarks.delete(id);
   return {
     nodes: candidates,
     edges: candidateEdges,
     truncated: totalCandidates > candidates.length,
     totalCandidates,
     cycleNodeIds,
+    nodeMarks,
+    ...(notice ? { notice } : {}),
   };
+}
+
+export function modeForNode(node: GraphNode): GraphMode {
+  switch (node.kind) {
+    case "file":
+      return "files";
+    case "module":
+    case "external-package":
+    case "unresolved-reference":
+      return "modules";
+    case "function":
+    case "method":
+    case "class":
+    case "interface":
+    case "type":
+      return "functions";
+    case "api-endpoint":
+      return "api";
+    default:
+      return "architecture";
+  }
 }
 
 export function buildFileTree(graph: KnowledgeGraph): FileTreeNode[] {

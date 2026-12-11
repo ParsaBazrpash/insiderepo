@@ -246,6 +246,49 @@ describe("repository static analysis", () => {
     ).toBe(true);
   });
 
+  it("records resolved, unresolved, and unsupported calls without inventing targets", async () => {
+    const graph = await analyzeRepository(fixture("call-paths"));
+    const nameOf = (id: string) =>
+      graph.nodes.find((node) => node.id === id)?.name;
+    expect(
+      graph.edges.some(
+        (edge) =>
+          edge.kind === "calls" &&
+          edge.confidence === "verified" &&
+          nameOf(edge.source) === "start" &&
+          nameOf(edge.target) === "helper",
+      ),
+    ).toBe(true);
+    expect(
+      graph.edges.some(
+        (edge) =>
+          edge.kind === "calls" &&
+          edge.confidence === "unresolved" &&
+          edge.metadata?.specifier === "missing" &&
+          nameOf(edge.source) === "start",
+      ),
+    ).toBe(true);
+    expect(
+      graph.diagnostics.some(
+        (diagnostic) =>
+          diagnostic.code === "call-unresolved" &&
+          diagnostic.message.includes("missing"),
+      ),
+    ).toBe(true);
+    expect(
+      graph.diagnostics.some(
+        (diagnostic) =>
+          diagnostic.code === "call-unsupported" &&
+          diagnostic.source?.file === "src/index.ts",
+      ),
+    ).toBe(true);
+    expect(
+      graph.nodes.some(
+        (node) => node.kind === "function" && node.name === "console",
+      ),
+    ).toBe(false);
+  });
+
   it("reports observable progress phases", async () => {
     const phases: string[] = [];
     await analyzeRepository(fixture("simple-typescript"), {

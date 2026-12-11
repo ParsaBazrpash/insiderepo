@@ -24,7 +24,7 @@ Fixtures are minimal, self-contained, license-compatible, and never execute duri
 - Ignored/generated directories, symlinks, binary/large files, Unicode paths, and permission errors.
 - Acyclic, single-cycle, overlapping-cycle, and self-cycle graphs.
 
-The M1 suite implements these as focused scanner/analyzer fixtures and graph unit tests. It currently contains conformance coverage for simple TypeScript, React, Next.js routes, Express APIs, npm workspaces, circular imports, TypeScript aliases, unresolved imports, malformed source, size limits, custom exclusions, cancellation, and external symlinks. Future changes to analysis behavior must extend these fixtures instead of replacing them with mocked graph output.
+The M1 suite implements these as focused scanner/analyzer fixtures and graph unit tests. It currently contains conformance coverage for simple TypeScript, React, Next.js routes, Express APIs, npm workspaces, circular imports, TypeScript aliases, unresolved imports, malformed source, size limits, custom exclusions, cancellation, and external symlinks. The call-path fixture proves a resolved call, an unresolved imported callee, and unsupported call diagnostics. Graph tests cover impact paths, cycles, related tests, static call paths, onboarding gaps, architecture diffs, search ranking, and filtered diagram export. Core tests compare two real Git commits through `git archive` and run impact and call-path queries on the call-path fixture. Future changes to analysis behavior must extend these fixtures instead of replacing them with mocked graph output.
 
 ## Browser and accessibility checks
 

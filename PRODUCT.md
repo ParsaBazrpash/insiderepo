@@ -43,7 +43,7 @@ InsideRepo makes understanding an unfamiliar codebase feel like navigating a map
 - Overview, package, module, file, dependency, cycle, and impact views.
 - Pan, zoom, fit, minimap, automatic layout, expand/collapse, search, and filters.
 - Node/edge inspection with source evidence and navigation.
-- Mermaid, SVG, PNG, and JSON export with explicit fidelity limitations.
+- Mermaid, SVG, PNG, and JSON export of the current filtered view, with explicit fidelity limitations.
 - CLI command that starts the local application and opens a selected repository.
 
 ## Not in the first release

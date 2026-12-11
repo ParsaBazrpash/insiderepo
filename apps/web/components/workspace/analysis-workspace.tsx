@@ -1,6 +1,14 @@
 "use client";
 
 import type { AnalysisProgress } from "@insiderepo/core";
+import {
+  exportDiagramJson,
+  exportMermaid,
+  exportSvg,
+  onboardingDiagram,
+  type ArchitectureComparison,
+  type DiagramExportInput,
+} from "@insiderepo/graph";
 import type {
   Confidence,
   GraphEdge,
@@ -33,14 +41,19 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   GRAPH_MODES,
   availableModes,
+  modeForNode,
   projectGraph,
   type GraphFilters,
   type GraphMode,
+  type GraphProjection,
 } from "../../lib/graph-view";
+import { downloadPng, downloadText } from "../../lib/diagram-download";
 import { Brand } from "../brand";
 import { ThemeToggle } from "../theme-toggle";
+import { ArchitectureCompare } from "./architecture-compare";
 import { GraphCanvas } from "./graph-canvas";
 import { NodeInspector } from "./node-inspector";
+import { OnboardingGuideView } from "./onboarding-guide";
 import { RepositorySidebar } from "./repository-sidebar";
 
 type AnalysisResult = {
@@ -61,6 +74,8 @@ const DEFAULT_FILTERS: GraphFilters = {
   showUnresolved: true,
   languages: new Set(["javascript", "typescript"]),
   detailLevel: 2,
+  impactDepth: 6,
+  callDepth: 6,
 };
 
 export function AnalysisWorkspace() {
@@ -79,6 +94,11 @@ export function AnalysisWorkspace() {
     new Set(),
   );
   const [filters, setFilters] = useState<GraphFilters>(DEFAULT_FILTERS);
+  const [focusedPathId, setFocusedPathId] = useState<string>();
+  const [comparison, setComparison] = useState<ArchitectureComparison>();
+  const [comparePending, setComparePending] = useState(false);
+  const [compareError, setCompareError] = useState<string>();
+  const [exportOpen, setExportOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [leftOpen, setLeftOpen] = useState(true);
   const [rightOpen, setRightOpen] = useState(true);
@@ -97,6 +117,9 @@ export function AnalysisWorkspace() {
     setProgress({ phase: "scanning", completed: 0 });
     setSelectedNodeId(undefined);
     setSelectedEdgeId(undefined);
+    setFocusedPathId(undefined);
+    setComparison(undefined);
+    setCompareError(undefined);
     setMode("architecture");
     try {
       const response = await fetch("/api/analyze", {
@@ -195,9 +218,18 @@ export function AnalysisWorkspace() {
             selectedNodeId,
             expandedGroups,
             query,
+            focusedPathId,
           })
         : undefined,
-    [expandedGroups, filters, graph, mode, query, selectedNodeId],
+    [
+      expandedGroups,
+      filters,
+      focusedPathId,
+      graph,
+      mode,
+      query,
+      selectedNodeId,
+    ],
   );
   const selectedNode = graph?.nodes.find((node) => node.id === selectedNodeId);
   const selectedEdge = graph?.edges.find((edge) => edge.id === selectedEdgeId);
@@ -211,23 +243,62 @@ export function AnalysisWorkspace() {
     const node = graph?.nodes.find((candidate) => candidate.id === id);
     setSelectedNodeId(id);
     setSelectedEdgeId(undefined);
+    setFocusedPathId(undefined);
     setRightOpen(true);
     if (preferredMode) setMode(preferredMode);
-    else if (node?.kind === "file") setMode("files");
-    else if (node?.kind === "module") setMode("modules");
+    else if (node) setMode(modeForNode(node));
   };
 
-  const exportGraph = () => {
-    if (!graph) return;
-    const blob = new Blob([`${JSON.stringify(graph, null, 2)}\n`], {
-      type: "application/json",
-    });
-    const url = URL.createObjectURL(blob);
-    const anchor = document.createElement("a");
-    anchor.href = url;
-    anchor.download = `${graph.repository.name.replace(/[^a-z0-9_-]+/gi, "-")}-graph.json`;
-    anchor.click();
-    URL.revokeObjectURL(url);
+  const runCompare = async (base: string, head: string) => {
+    if (!repository) return;
+    setComparePending(true);
+    setCompareError(undefined);
+    try {
+      const response = await fetch("/api/compare", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ repository, base, head }),
+      });
+      const body: unknown = await response.json().catch(() => undefined);
+      if (!response.ok || !isArchitectureComparison(body)) {
+        setCompareError(messageFromUnknown(body) ?? "Comparison failed.");
+        setComparison(undefined);
+        return;
+      }
+      setComparison(body);
+    } catch (cause) {
+      setCompareError(
+        cause instanceof Error ? cause.message : "Comparison failed.",
+      );
+    } finally {
+      setComparePending(false);
+    }
+  };
+
+  const exportCurrentView = (format: "mermaid" | "svg" | "png" | "json") => {
+    if (!graph || !projection) return;
+    const input = diagramInput(
+      graph,
+      projection,
+      mode,
+      filters,
+      query,
+      selectedNodeId,
+      comparison,
+    );
+    const base = graph.repository.name.replace(/[^a-z0-9_-]+/gi, "-");
+    if (format === "mermaid")
+      downloadText(`${base}.mmd`, exportMermaid(input), "text/vnd.mermaid");
+    else if (format === "svg")
+      downloadText(`${base}.svg`, exportSvg(input), "image/svg+xml");
+    else if (format === "json")
+      downloadText(
+        `${base}-view.json`,
+        exportDiagramJson(input),
+        "application/json",
+      );
+    else void downloadPng(`${base}.png`, exportSvg(input));
+    setExportOpen(false);
   };
 
   if (!repository && !demo)
@@ -326,14 +397,46 @@ export function AnalysisWorkspace() {
               <PanelRightOpen size={17} />
             )}
           </button>
-          <button
-            className="button button--quiet button--toolbar"
-            type="button"
-            onClick={exportGraph}
-            disabled={!graph}
-          >
-            <Download size={15} /> Export JSON
-          </button>
+          <div className="export-wrap">
+            <button
+              className="button button--quiet button--toolbar"
+              type="button"
+              aria-label="Export diagram"
+              aria-expanded={exportOpen}
+              disabled={!graph}
+              onClick={() => setExportOpen((open) => !open)}
+            >
+              <Download size={15} /> Export
+            </button>
+            {exportOpen && graph && (
+              <div
+                className="settings-popover export-menu"
+                role="menu"
+                aria-label="Diagram export"
+              >
+                {(
+                  [
+                    ["mermaid", "Mermaid"],
+                    ["svg", "SVG"],
+                    ["png", "PNG"],
+                    ["json", "JSON"],
+                  ] as const
+                ).map(([format, label]) => (
+                  <button
+                    key={format}
+                    type="button"
+                    role="menuitem"
+                    onClick={() => exportCurrentView(format)}
+                  >
+                    {label}
+                  </button>
+                ))}
+                <p>
+                  Exports the current filtered view, not the full repository.
+                </p>
+              </div>
+            )}
+          </div>
           <div className="settings-wrap">
             <button
               className="icon-button"
@@ -374,7 +477,7 @@ export function AnalysisWorkspace() {
                     languages: toggleSet(current.languages, language),
                   }))
                 }
-                onSelectNode={(id) => selectNode(id, "files")}
+                onSelectNode={(id) => selectNode(id)}
                 searchInputRef={searchInputRef}
               />
               <ResizeHandle
@@ -387,44 +490,63 @@ export function AnalysisWorkspace() {
             </>
           )}
           <section className="workspace-canvas">
-            <div className="canvas-context">
-              <div>
-                <span>
-                  {GRAPH_MODES.find((item) => item.id === mode)?.label}
-                </span>
-                <small>
-                  {projection.nodes.length} nodes · {projection.edges.length}{" "}
-                  relationships
-                </small>
+            {mode !== "guide" && mode !== "compare" && (
+              <div className="canvas-context">
+                <div>
+                  <span>
+                    {GRAPH_MODES.find((item) => item.id === mode)?.label}
+                  </span>
+                  <small>
+                    {projection.nodes.length} nodes · {projection.edges.length}{" "}
+                    relationships
+                  </small>
+                </div>
+                <div className="canvas-legend">
+                  <span>
+                    <i className="legend-line legend-line--verified" /> Verified
+                  </span>
+                  <span>
+                    <i className="legend-line legend-line--inferred" /> Inferred
+                  </span>
+                  <span>
+                    <i className="legend-line legend-line--unresolved" />{" "}
+                    Unresolved
+                  </span>
+                </div>
               </div>
-              <div className="canvas-legend">
-                <span>
-                  <i className="legend-line legend-line--verified" /> Verified
-                </span>
-                <span>
-                  <i className="legend-line legend-line--inferred" /> Inferred
-                </span>
-                <span>
-                  <i className="legend-line legend-line--unresolved" />{" "}
-                  Unresolved
-                </span>
-              </div>
-            </div>
-            <GraphCanvas
-              projection={projection}
-              selectedNodeId={selectedNodeId}
-              selectedEdgeId={selectedEdgeId}
-              expandedGroups={expandedGroups}
-              onSelectNode={selectNode}
-              onSelectEdge={(id) => {
-                setSelectedEdgeId(id);
-                setSelectedNodeId(undefined);
-                setRightOpen(true);
-              }}
-              onToggleGroup={(id) =>
-                setExpandedGroups((groups) => toggleSet(groups, id))
-              }
-            />
+            )}
+            {mode === "guide" ? (
+              <OnboardingGuideView
+                graph={graph}
+                onSelectNode={(id) => selectNode(id)}
+              />
+            ) : mode === "compare" ? (
+              <ArchitectureCompare
+                repository={repository}
+                inputSource={result.inputSource}
+                comparison={comparison}
+                pending={comparePending}
+                error={compareError}
+                onCompare={(base, head) => void runCompare(base, head)}
+                onSelectNode={(id) => selectNode(id)}
+              />
+            ) : (
+              <GraphCanvas
+                projection={projection}
+                selectedNodeId={selectedNodeId}
+                selectedEdgeId={selectedEdgeId}
+                expandedGroups={expandedGroups}
+                onSelectNode={selectNode}
+                onSelectEdge={(id) => {
+                  setSelectedEdgeId(id);
+                  setSelectedNodeId(undefined);
+                  setRightOpen(true);
+                }}
+                onToggleGroup={(id) =>
+                  setExpandedGroups((groups) => toggleSet(groups, id))
+                }
+              />
+            )}
           </section>
           {rightOpen && (
             <>
@@ -445,6 +567,24 @@ export function AnalysisWorkspace() {
                   setSelectedNodeId(id);
                   setMode("impact");
                 }}
+                onShowPaths={(id) => {
+                  setSelectedNodeId(id);
+                  setMode("paths");
+                }}
+                impactDepth={filters.impactDepth}
+                callDepth={filters.callDepth}
+                onImpactDepth={(depth) =>
+                  setFilters((current) => ({
+                    ...current,
+                    impactDepth: clampDepth(depth),
+                  }))
+                }
+                onCallDepth={(depth) =>
+                  setFilters((current) => ({
+                    ...current,
+                    callDepth: clampDepth(depth),
+                  }))
+                }
               />
             </>
           )}
@@ -526,6 +666,34 @@ function GraphSettings({
           }
         />
         <span>Unresolved references</span>
+      </label>
+      <label>
+        Impact depth
+        <input
+          type="number"
+          min={1}
+          max={12}
+          value={filters.impactDepth}
+          aria-label="Impact traversal depth"
+          onChange={(event) => {
+            const impactDepth = clampDepth(Number(event.target.value));
+            onChange((current) => ({ ...current, impactDepth }));
+          }}
+        />
+      </label>
+      <label>
+        Call path depth
+        <input
+          type="number"
+          min={1}
+          max={12}
+          value={filters.callDepth}
+          aria-label="Call path depth"
+          onChange={(event) => {
+            const callDepth = clampDepth(Number(event.target.value));
+            onChange((current) => ({ ...current, callDepth }));
+          }}
+        />
       </label>
     </div>
   );
@@ -809,4 +977,94 @@ function phaseLabel(progress?: AnalysisProgress) {
 
 function clamp(value: number, min: number, max: number) {
   return Math.max(min, Math.min(max, value));
+}
+
+function clampDepth(value: number) {
+  if (!Number.isFinite(value)) return 6;
+  return clamp(Math.trunc(value), 1, 12);
+}
+
+function isArchitectureComparison(
+  value: unknown,
+): value is ArchitectureComparison {
+  return (
+    isRecord(value) &&
+    Array.isArray(value.addedFiles) &&
+    Array.isArray(value.removedFiles) &&
+    Array.isArray(value.addedSymbols) &&
+    Array.isArray(value.removedSymbols) &&
+    Array.isArray(value.changedDependencies) &&
+    Array.isArray(value.addedRelationships) &&
+    Array.isArray(value.removedRelationships) &&
+    Array.isArray(value.introducedCycles) &&
+    isRecord(value.projection) &&
+    Array.isArray(value.projection.nodes) &&
+    Array.isArray(value.projection.edges) &&
+    typeof value.limitation === "string"
+  );
+}
+
+function diagramInput(
+  graph: KnowledgeGraph,
+  projection: GraphProjection,
+  mode: GraphMode,
+  filters: GraphFilters,
+  query: string,
+  selectedNodeId: string | undefined,
+  comparison: ArchitectureComparison | undefined,
+): DiagramExportInput {
+  const filtersRecord = {
+    confidence: [...filters.confidence],
+    showExternal: filters.showExternal,
+    showUnresolved: filters.showUnresolved,
+    languages: [...filters.languages],
+    detailLevel: filters.detailLevel,
+    impactDepth: filters.impactDepth,
+    callDepth: filters.callDepth,
+    ...(query ? { query } : {}),
+    mode,
+  };
+  if (mode === "compare" && comparison)
+    return {
+      title: `${graph.repository.name} architecture changes`,
+      nodes: comparison.projection.nodes,
+      edges: comparison.projection.edges,
+      ...(selectedNodeId ? { selectedNodeId } : {}),
+      marks: comparisonMarks(comparison),
+      note: comparison.limitation,
+      filters: filtersRecord,
+    };
+  if (mode === "guide") {
+    const diagram = onboardingDiagram(graph);
+    return {
+      title: `${graph.repository.name} onboarding map`,
+      nodes: diagram.nodes,
+      edges: diagram.edges,
+      ...(selectedNodeId ? { selectedNodeId } : {}),
+      note: "Evidence-backed onboarding map. Not an AI-generated summary.",
+      filters: filtersRecord,
+    };
+  }
+  return {
+    title: `${graph.repository.name} ${mode} view`,
+    nodes: projection.nodes,
+    edges: projection.edges,
+    ...(selectedNodeId ? { selectedNodeId } : {}),
+    marks: projection.nodeMarks,
+    ...(projection.notice ? { note: projection.notice } : {}),
+    filters: filtersRecord,
+  };
+}
+
+function comparisonMarks(comparison: ArchitectureComparison) {
+  const marks = new Map<
+    string,
+    "added" | "removed" | "changed" | "impact" | "related-test" | "path"
+  >();
+  for (const node of comparison.projection.nodes) {
+    const change = node.metadata?.change;
+    if (change === "added" || change === "removed" || change === "changed")
+      marks.set(node.id, change);
+  }
+  return marks;
 }

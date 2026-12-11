@@ -1,5 +1,10 @@
 "use client";
 
+import {
+  GraphSearchIndex,
+  SEARCH_KINDS,
+  type SearchKind,
+} from "@insiderepo/graph";
 import type { KnowledgeGraph } from "@insiderepo/shared";
 import {
   Box,
@@ -12,7 +17,7 @@ import {
   Layers3,
   Search,
 } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { buildFileTree, type FileTreeNode } from "../../lib/graph-view";
 
 export function RepositorySidebar({
@@ -33,6 +38,18 @@ export function RepositorySidebar({
   searchInputRef: React.RefObject<HTMLInputElement | null>;
 }) {
   const tree = useMemo(() => buildFileTree(graph), [graph]);
+  const searchIndex = useMemo(() => new GraphSearchIndex(graph), [graph]);
+  const [kinds, setKinds] = useState<ReadonlySet<SearchKind>>(
+    () => new Set(SEARCH_KINDS),
+  );
+  const [activeHit, setActiveHit] = useState(0);
+  const hits = useMemo(
+    () => searchIndex.search(query, { kinds: [...kinds], limit: 30 }),
+    [kinds, query, searchIndex],
+  );
+  useEffect(() => {
+    setActiveHit(0);
+  }, [query, kinds]);
   const modules = useMemo(
     () =>
       graph.nodes
@@ -57,11 +74,85 @@ export function RepositorySidebar({
           ref={searchInputRef}
           value={query}
           onChange={(event) => onQueryChange(event.target.value)}
-          placeholder="Search repository"
+          placeholder="Search files, symbols, routes"
           aria-label="Search repository"
+          aria-controls={query.trim() ? "repository-search-results" : undefined}
+          aria-activedescendant={
+            hits[activeHit]
+              ? `search-hit-${hits[activeHit]?.nodeId}`
+              : undefined
+          }
+          aria-autocomplete="list"
+          role="combobox"
+          aria-expanded={query.trim().length > 0}
+          onKeyDown={(event) => {
+            if (hits.length === 0) return;
+            if (event.key === "ArrowDown") {
+              event.preventDefault();
+              setActiveHit((index) => (index + 1) % hits.length);
+            } else if (event.key === "ArrowUp") {
+              event.preventDefault();
+              setActiveHit((index) => (index - 1 + hits.length) % hits.length);
+            } else if (event.key === "Enter") {
+              const hit = hits[activeHit];
+              if (!hit) return;
+              event.preventDefault();
+              onSelectNode(hit.nodeId);
+            }
+          }}
         />
         <kbd>⌘K</kbd>
       </div>
+      <div className="search-kinds" role="group" aria-label="Search filters">
+        {SEARCH_KINDS.map((kind) => (
+          <button
+            key={kind}
+            type="button"
+            aria-pressed={kinds.has(kind)}
+            onClick={() =>
+              setKinds((current) => {
+                const next = new Set(current);
+                if (next.has(kind)) next.delete(kind);
+                else next.add(kind);
+                return next;
+              })
+            }
+          >
+            {kind.replaceAll("-", " ")}
+          </button>
+        ))}
+      </div>
+      {query.trim() && (
+        <div
+          id="repository-search-results"
+          className="search-results"
+          role="listbox"
+          aria-label="Search results"
+        >
+          {hits.length === 0 ? (
+            <span className="sidebar-empty">No indexed matches</span>
+          ) : (
+            hits.map((hit, index) => (
+              <button
+                id={`search-hit-${hit.nodeId}`}
+                key={hit.nodeId}
+                type="button"
+                role="option"
+                aria-selected={index === activeHit}
+                className={index === activeHit ? "search-hit--active" : ""}
+                onClick={() => onSelectNode(hit.nodeId)}
+                onMouseEnter={() => setActiveHit(index)}
+              >
+                <b>{hit.name}</b>
+                <small>
+                  {hit.kind}
+                  {hit.path ? ` · ${hit.path}` : ""}
+                </small>
+              </button>
+            ))
+          )}
+        </div>
+      )}
       <section className="sidebar-block">
         <div className="sidebar-heading">
           <span>EXPLORER</span>

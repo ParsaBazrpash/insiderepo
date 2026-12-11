@@ -8,7 +8,7 @@ import { scanRepository } from "./scanner";
 import { analyzeTypeScriptRepository } from "./typescript-analyzer";
 import type { AnalyzerCapabilities, ScanOptions } from "./types";
 
-export const ANALYSIS_VERSION = "0.2.0";
+export const ANALYSIS_VERSION = "0.3.0";
 
 export const ANALYZER_CAPABILITIES: AnalyzerCapabilities = {
   languages: ["javascript", "typescript"],

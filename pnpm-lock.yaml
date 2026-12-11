@@ -132,6 +132,9 @@ importers:
       '@insiderepo/shared':
         specifier: workspace:*
         version: link:../shared
+      tar:
+        specifier: ^7.5.2
+        version: 7.5.24
 
   packages/graph:
     dependencies:
