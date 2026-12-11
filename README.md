@@ -4,7 +4,7 @@
 
 InsideRepo is an open-source, local-first codebase intelligence platform that turns software repositories into interactive architecture maps. The first release targets JavaScript and TypeScript and keeps analysis on the developer's machine.
 
-> Status: early alpha. The repository now includes a production static-analysis engine for JavaScript and TypeScript, plus the interactive application shell. Connecting live analysis to the browser is the next milestone.
+> Status: early alpha. The production JavaScript/TypeScript analyzer is connected to a responsive, evidence-backed architecture explorer. Local paths and public GitHub repositories can be analyzed from the browser UI.
 
 ## Quick start
 
@@ -19,6 +19,14 @@ Open `http://localhost:3000`. Run all quality gates with:
 
 ```bash
 pnpm validate
+```
+
+Enter an absolute local repository path, paste a public `https://github.com/owner/repository` URL, or open the clearly labeled bundled demo. The workspace streams real analysis progress and only exposes graph modes supported by the resulting data.
+
+Run the desktop and mobile browser journeys, including automated WCAG checks, with:
+
+```bash
+pnpm e2e
 ```
 
 Analyze a repository and emit its versioned knowledge graph:
@@ -42,10 +50,11 @@ node packages/cli/dist/index.js analyze /path/to/repository --output graph.json 
 
 ## Current limitations
 
-- The web canvas still shows this workspace's foundation dataset; the live analyzer-to-UI transport is the next milestone.
 - Static calls are resolved for unambiguous local/imported identifier calls and `this.method()` calls. Runtime dispatch, computed properties, reflection, and data flow are intentionally not guessed.
 - Next.js App Router/Pages API and conventional Express router calls are supported. Custom framework wrappers may remain unrecognized.
-- GitHub import, embedded source viewing, and visual exports remain roadmap items.
+- Public GitHub import supports repositories whose archive fits the documented safety limits; private repository authentication is not implemented.
+- JSON graph export is available. SVG, PNG, and Mermaid visual exports remain roadmap items.
+- Browser source previews are bounded to 200 files and 2.5 MB per response. Large graphs use detail-level caps instead of rendering every node.
 - Only JavaScript and TypeScript are analyzed semantically. Other languages are not claimed as supported.
 
 Read [docs/STATIC_ANALYSIS.md](docs/STATIC_ANALYSIS.md), [PRODUCT.md](PRODUCT.md), [ARCHITECTURE.md](ARCHITECTURE.md), and [ROADMAP.md](ROADMAP.md) for the supported analysis surface and delivery plan.

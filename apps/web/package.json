@@ -10,12 +10,16 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@insiderepo/core": "workspace:*",
+    "@insiderepo/graph": "workspace:*",
     "@insiderepo/shared": "workspace:*",
     "@xyflow/react": "^12.10.0",
+    "elkjs": "^0.11.0",
     "lucide-react": "^0.556.0",
     "next": "^16.0.7",
     "react": "^19.2.1",
-    "react-dom": "^19.2.1"
+    "react-dom": "^19.2.1",
+    "tar": "^7.5.2"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4.1.17",

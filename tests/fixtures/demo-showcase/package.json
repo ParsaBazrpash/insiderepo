@@ -1,0 +1,10 @@
+{
+  "name": "inside-demo",
+  "private": true,
+  "main": "src/index.ts",
+  "dependencies": {
+    "express": "^5.0.0",
+    "next": "^16.0.0",
+    "react": "^19.0.0"
+  }
+}

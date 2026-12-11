@@ -18,8 +18,13 @@ All notable changes follow [Keep a Changelog](https://keepachangelog.com/en/1.1.
 - Versioned knowledge graphs with stable IDs, source evidence, confidence, provenance, diagnostics, statistics, serialization, dependency indexes, cycle detection, grouping, and impact analysis.
 - Conformance fixtures for TypeScript, React, Next.js, Express, monorepos, cycles, aliases, unresolved modules, and malformed source.
 - `insiderepo analyze` CLI output with optional progress and JSON file writing.
+- Premium responsive landing page and IDE-style live architecture workspace with original InsideRepo branding, dark/light themes, keyboard controls, and resizable panels.
+- Same-origin NDJSON analysis route with real progress, bounded source previews, local-path selection, and temporary traversal-safe public GitHub archive import.
+- ELK-powered React Flow projections for architecture, files, modules, supported functions, API routes, cycles, and selected-node impact, exposed only when supported by analysis data.
+- Real repository explorer, module/language filters, minimap, fullscreen, relationship highlighting, confidence/provenance evidence, syntax-highlighted source, and JSON graph export.
+- Analyzer-backed bundled demo fixture and production Playwright journeys across desktop/mobile viewports with automated WCAG AA checks.
 
 ### Known limitations
 
-- The UI has not yet been connected to live analysis and still displays the implemented workspace architecture.
 - Static analysis deliberately omits relationships that require runtime dispatch, computed resolution, or executing repository code.
+- Browser source previews and graph projections are intentionally bounded; visual SVG/PNG/Mermaid export and private GitHub authentication are not yet implemented.

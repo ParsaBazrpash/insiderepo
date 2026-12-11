@@ -19,19 +19,24 @@ Updated: 2026-12-11
 - [x] Add indexed direct/transitive/reverse dependency lookup, strongly connected dependency cycles, grouping, bounded impact analysis, stable serialization, and complexity statistics.
 - [x] Add representative fixtures for TypeScript, React, Next.js, Express, monorepos, cycles, aliases, unresolved imports, and malformed source.
 - [x] Add the end-to-end `insiderepo analyze` CLI workflow with progress and JSON output.
+- [x] Connect the Next.js application to live analyzer progress and versioned graph results through a same-origin streaming API.
+- [x] Replace the static shell with a branded landing page and responsive IDE-style repository workspace.
+- [x] Add ELK/React Flow architecture, file, module, function, API, cycle, and selected-node impact projections gated by actual graph capabilities.
+- [x] Add repository tree/module navigation, language/confidence filters, detail limits, relationship highlighting, fullscreen, source evidence, and JSON export.
+- [x] Add bounded public GitHub import, safe temporary archive extraction, and a clearly labeled analyzer-backed demo repository.
+- [x] Add dark/light themes, keyboard/resizable panels, mobile drawers, loading/error/empty states, and WCAG AA contrast/ARIA validation.
+- [x] Add production Playwright journeys for desktop and mobile landing/workspace flows.
 
-## Next — M2 architecture explorer
+## Next — distribution and workflows
 
-- [ ] Add the loopback local API and progress event transport between CLI/core and the web application.
-- [ ] Replace the shell dataset with live graph projections and repository selection.
-- [ ] Run ELK layout in a worker with hierarchy expansion and large-graph degradation controls.
-- [ ] Add dependency, cycle, impact, and source-evidence views.
 - [ ] Add analysis-version/content-fingerprint caching with explicit invalidation.
+- [ ] Complete CLI launch workflow and optional persistent import caching.
+- [ ] Add Mermaid, SVG, and PNG filtered-view exports.
+- [ ] Add URL-addressable selection and filter state.
 
 ## Later
 
-- [ ] Complete CLI launch workflow and public GitHub import.
-- [ ] Add Playwright end-to-end and accessibility coverage.
+- [ ] Add an explicit private-GitHub authentication design.
 
 ## Blocked
 

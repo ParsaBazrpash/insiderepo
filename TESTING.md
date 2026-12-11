@@ -9,7 +9,7 @@
 - **Unit:** path classification, resolution helpers, stable IDs, graph algorithms, projections, limits, serialization.
 - **Analyzer integration:** small repository fixtures with exact expected facts, evidence, diagnostics, and graph snapshots.
 - **Web component:** filtering, selection, confidence rendering, inspector evidence, loading/error states.
-- **End-to-end:** CLI launch, repository selection, completed analysis, navigation, cycle/impact workflows, and exports. Playwright begins when the live pipeline connects in M2/M3.
+- **End-to-end:** production-build landing, repository selection, live demo analysis, graph navigation, capability-gated modes, theme behavior, keyboard search, and responsive layout in desktop and mobile Chromium.
 - **Non-functional:** accessibility, large-graph performance, cancellation, malicious paths/content, deterministic repeated runs.
 
 ## Fixture policy
@@ -25,6 +25,10 @@ Fixtures are minimal, self-contained, license-compatible, and never execute duri
 - Acyclic, single-cycle, overlapping-cycle, and self-cycle graphs.
 
 The M1 suite implements these as focused scanner/analyzer fixtures and graph unit tests. It currently contains conformance coverage for simple TypeScript, React, Next.js routes, Express APIs, npm workspaces, circular imports, TypeScript aliases, unresolved imports, malformed source, size limits, custom exclusions, cancellation, and external symlinks. Future changes to analysis behavior must extend these fixtures instead of replacing them with mocked graph output.
+
+## Browser and accessibility checks
+
+`pnpm e2e` builds the production web application and runs Playwright against an isolated loopback port. The suite covers desktop Chrome and a Pixel 7 viewport. Axe checks the landing page and the analyzed workspace against WCAG 2 A/AA and WCAG 2.1 A/AA rules. The workspace journey analyzes `tests/fixtures/demo-showcase` with the real engine; production graph results are never mocked.
 
 ## Manual release checks
 

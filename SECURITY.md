@@ -24,3 +24,7 @@ Repository access must use canonical, root-relative paths plus file/count/byte/t
 The analyzer defaults to 1.5 MB per file, 250 MB of accepted text, and 50,000 discovered files. It skips symbolic links unless explicitly enabled; even then, links outside the canonical root and symbolic directories are rejected. Default exclusions cover VCS data, dependency/build/generated directories, source maps, minified JavaScript, environment files, credentials, private keys, and common secret formats.
 
 Dependencies are lockfile-pinned and reviewed for necessity. CI receives read-only repository permissions. Secrets belong in ignored environment files and must never enter fixtures, logs, snapshots, or client bundles.
+
+The web analysis endpoint accepts same-origin requests only and returns newline-delimited progress/result messages with `no-store` and `nosniff` headers. Source previews are limited to 200 analyzed files, 160,000 characters per file, and 2.5 MB per response; every preview path is rechecked for repository containment.
+
+Public GitHub input is restricted to canonical HTTPS `github.com/owner/repository` URLs and fetched through GitHub's archive host. Downloads are limited to 30 MB, extraction to 150 MB and 25,000 entries, and archive depth to 80. Traversal paths, symbolic links, and hard links are rejected. Imported repositories live in a process-owned temporary directory that is removed after analysis.

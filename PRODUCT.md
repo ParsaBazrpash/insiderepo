@@ -24,7 +24,7 @@ InsideRepo makes understanding an unfamiliar codebase feel like navigating a map
 ### Inputs
 
 - A local Git working tree selected by the user.
-- A public GitHub repository cloned into a controlled local cache after explicit user action.
+- A public GitHub repository downloaded into bounded temporary storage after explicit user action.
 - JavaScript and TypeScript source, `package.json`, supported TypeScript configuration, and Git metadata.
 
 ### Analysis
@@ -36,7 +36,7 @@ InsideRepo makes understanding an unfamiliar codebase feel like navigating a map
 - Static imports/exports and resolvable local module dependencies.
 - Dependency cycles, direct/reverse dependencies, and bounded change-impact traversal.
 - Supported, statically resolvable call paths. Dynamic calls remain unknown rather than guessed.
-- A source location and confidence (`certain`, `inferred`, or `unknown`) for every relationship.
+- A source location and confidence (`verified`, `inferred`, or `unresolved`) for every relationship.
 
 ### Experience
 

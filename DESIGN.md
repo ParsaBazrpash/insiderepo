@@ -6,7 +6,7 @@
 2. **Progressive disclosure.** Start with architecture; reveal packages, modules, symbols, and source as users zoom or ask.
 3. **Evidence over decoration.** Color encodes stable categories or confidence, not arbitrary novelty.
 4. **Stay oriented.** Breadcrumbs, minimap, selection, hierarchy, and back/forward state preserve context.
-5. **Truthful uncertainty.** Certain, inferred, unresolved, filtered, and unavailable data must look distinct.
+5. **Truthful uncertainty.** Verified, inferred, unresolved, filtered, and unavailable data must look distinct.
 
 ## Information architecture
 
@@ -32,6 +32,10 @@ Use a neutral near-black canvas, quiet borders, and limited semantic accents: pu
 
 At desktop widths, use three panes. Below 980px, the inspector becomes a drawer. Below 680px, navigation and inspector become modal sheets while the map retains the full viewport. Touch targets should be at least 40px even when dense desktop controls are smaller.
 
-## Current shell
+## Implemented experience
 
-The milestone-one shell validates layout and interaction direction with an honest map of this repository's implemented workspaces. It is not presented as arbitrary-repository analysis.
+The landing page uses the InsideRepo indigo accent (`#818CF8`), the “See beyond the code.” tagline, honest installation/privacy copy, and a preview explicitly labeled as a bundled demo. It accepts absolute local paths and public GitHub repository URLs.
+
+The live workspace uses React Flow and ELK layered layout around a central graph. The left explorer provides file, module, language, and search navigation; the right inspector exposes source, symbols, evidence, confidence, dependencies, dependents, and bounded impact. Graph modes are capability-gated from real analysis results. Large projections are capped by detail level, with the limit shown in the canvas.
+
+Dark and light themes meet automated WCAG AA checks. Desktop panes are keyboard-resizable; narrow layouts start with the explorer and inspector closed and open them as overlays on demand so the map retains the viewport.

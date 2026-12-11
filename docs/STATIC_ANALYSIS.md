@@ -37,7 +37,7 @@ Provenance values distinguish filesystem inventory, syntax, TypeScript resolutio
 
 ## Graph queries
 
-`@insiderepo/graph` provides indexed direct, transitive, and reverse dependencies; Tarjan strongly connected components for dependency cycles; bounded reverse change-impact traversal with evidence paths; module grouping; and stable JSON serialization. Unresolved edges are excluded from dependency traversal and cycle claims.
+`@insiderepo/graph` provides indexed direct, transitive, and reverse dependencies; iterative strongly connected component detection for dependency cycles; bounded reverse change-impact traversal with evidence paths; module grouping; and stable JSON serialization. Unresolved edges are excluded from dependency traversal and cycle claims.
 
 ## API
 

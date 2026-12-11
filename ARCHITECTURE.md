@@ -17,7 +17,7 @@ Next.js UI → filters → ELK layout → React Flow → inspector / exports
 ## Workspace boundaries
 
 - `shared`: dependency-light domain types, schemas, protocol/version identifiers.
-- `analyzer`: filesystem inventory and language adapters. The TypeScript adapter will use the Compiler API for syntax and module resolution. No module is loaded or executed.
+- `analyzer`: filesystem inventory and language adapters. The TypeScript adapter uses the Compiler API for syntax and bounded inventory-backed module resolution. No module is loaded or executed.
 - `graph`: cycle detection, hierarchy, traversal, projections, and export transformations. Pure functions where possible.
 - `core`: use-case orchestration, limits, cancellation, caching, and progress events.
 - `cli`: command parsing, repository validation, local server lifecycle, and browser launch.
@@ -40,7 +40,7 @@ Steps 1–7 are implemented in the analyzer and graph packages. Persistent cachi
 
 ## Evidence and confidence
 
-`certain` means a parser/resolver found direct syntax or configuration evidence. `inferred` means a documented framework convention supports the relationship. `unknown` records an unresolved relationship and must not render as fact. Each edge stores one or more repository-relative file/line/column locations.
+`verified` means a parser/resolver found direct syntax or configuration evidence. `inferred` means a documented framework convention supports the relationship. `unresolved` records source syntax whose target cannot be established and must not render as fact. Each supported edge stores repository-relative file/line/column evidence where available.
 
 ## Extensibility
 
@@ -49,12 +49,16 @@ Language adapters return common facts rather than graph/UI objects. A future ada
 ## Technology decisions
 
 - Next.js supplies a maintained React application and local server packaging.
-- React Flow handles graph interaction; ELK.js will run in a worker for deterministic layered layout once dynamic graphs land.
+- React Flow handles graph interaction and ELK.js supplies layered automatic layout. UI projections are capped by detail level before layout so large repositories do not render every node.
 - TypeScript Compiler API is preferred to Tree-sitter for first-release JS/TS semantics. Tree-sitter remains suitable for future syntax-first adapters.
 - The current adapter uses the TypeScript parser for safe syntax trees and a bounded, inventory-backed resolver. It does not create or execute a language service or load repository modules.
 - pnpm workspaces enforce package boundaries with a single lockfile.
-- Vitest covers unit/integration behavior; Playwright arrives with end-to-end workflows in milestone 3.
+- Vitest covers unit/integration behavior; Playwright covers production desktop/mobile workflows and Axe accessibility checks.
 - Data remains in memory or local cache. No database or hosted service is justified for the first release.
+
+## Browser analysis transport
+
+The Next.js route resolves an absolute local path, the bundled fixture, or a temporary public GitHub archive and invokes `core` directly in the local Node.js process. It streams newline-delimited JSON progress followed by the versioned graph and a bounded source map. The client validates the stream shape before rendering. Same-origin checks protect local filesystem authority; source paths are re-contained under the canonical analysis root.
 
 ## Architectural decision records
 

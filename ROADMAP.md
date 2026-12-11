@@ -21,20 +21,23 @@ Exit: `pnpm validate` succeeds on a clean checkout and documentation matches beh
 
 Exit: representative JS/TS fixtures produce stable, evidence-backed graphs without executing project code.
 
-## M2 — Architecture explorer (next)
+## M2 — Architecture explorer (complete)
 
-- Connect the application to live local analysis and progress events.
-- ELK worker layout, hierarchy navigation, search/filter, edge inspection, cycle view, and source viewer.
-- Large-graph performance budget and graceful degradation.
+- Connect the application to live local analysis and streamed progress events.
+- ELK layered layout, hierarchy navigation, search/filter, node and edge inspection, cycle/impact views, and source preview.
+- Responsive three-pane workspace, dark/light themes, accessible controls, and bounded large-graph projections.
+- Public GitHub import with temporary, bounded, traversal-safe extraction.
+- Desktop/mobile Playwright journeys and automated WCAG checks.
 
 Exit: a developer can analyze and navigate a medium repository end-to-end.
 
-## M3 — Distribution and workflows
+## M3 — Distribution and workflows (next)
 
 - CLI local-server lifecycle and package distribution design.
-- Public GitHub import into a safe local cache.
-- Impact traversal, supported call paths, Mermaid/SVG/PNG/JSON exports.
-- Playwright journeys, accessibility audit, installation docs, and release artifacts.
+- CLI local-server lifecycle, package distribution, and release artifacts.
+- Analysis-version/content-fingerprint caching with explicit invalidation.
+- Mermaid/SVG/PNG exports and shareable filtered-view state.
+- Private GitHub authentication only after an explicit credential design.
 
 Exit: repeatable install-to-map experience with export and documented platform support.
 

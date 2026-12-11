@@ -1,4 +1,3 @@
-import path from "node:path";
 import type {
   GraphEdge,
   GraphEdgeKind,
@@ -236,7 +235,7 @@ export function groupModules(
     const group =
       ["apps", "packages"].includes(segments[0] ?? "") && segments[1]
         ? `${segments[0]}/${segments[1]}`
-        : path.posix.dirname(node.path ?? ".");
+        : posixDirname(node.path ?? ".");
     const values = groups.get(group) ?? [];
     values.push(node);
     groups.set(group, values);
@@ -289,4 +288,10 @@ function uniqueNodes(
       .map((node) => [node.id, node]),
   );
   return [...unique.values()].sort((a, b) => a.id.localeCompare(b.id));
+}
+
+function posixDirname(value: string): string {
+  const normalized = value.replace(/\/+$/, "");
+  const separator = normalized.lastIndexOf("/");
+  return separator < 0 ? "." : normalized.slice(0, separator) || ".";
 }
