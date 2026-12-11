@@ -1,0 +1,21 @@
+{
+  "name": "@insiderepo/cli",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "bin": {
+    "insiderepo": "dist/index.js"
+  },
+  "exports": {
+    ".": "./dist/index.js"
+  },
+  "scripts": {
+    "build": "tsup",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@insiderepo/analyzer": "workspace:*",
+    "commander": "^14.0.2"
+  }
+}
