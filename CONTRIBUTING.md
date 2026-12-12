@@ -4,7 +4,7 @@ Thanks for helping make unfamiliar codebases easier to understand.
 
 ## Setup
 
-1. Install Node.js 20.11+ and pnpm 11.
+1. Install Node.js 22+ and pnpm 11.
 2. Run `pnpm install`.
 3. Run `pnpm dev` for the web app or `pnpm validate` for all gates.
 

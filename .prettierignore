@@ -3,4 +3,6 @@ coverage
 dist
 node_modules
 pnpm-lock.yaml
+benchmarks/.dist
+benchmarks/results
 tests/fixtures/malformed-source/src/broken.ts

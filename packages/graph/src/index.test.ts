@@ -42,6 +42,18 @@ describe("findDependencyCycles", () => {
     ]);
   });
 
+  it("caches results per edge array without sharing mutable cycles", () => {
+    const edges = [edge("a", "b"), edge("b", "a"), edge("c", "c")];
+    const first = findDependencyCycles(edges);
+    first[0]?.nodeIds.push("tampered");
+    const second = findDependencyCycles(edges);
+    expect(second).toEqual([
+      { nodeIds: ["a", "b"], edgeIds: ["a-b", "b-a"] },
+      { nodeIds: ["c"], edgeIds: ["c-c"] },
+    ]);
+    expect(findDependencyCycles([edge("a", "b")])).toEqual([]);
+  });
+
   it("handles large dependency chains without recursive stack growth", () => {
     const count = 12_000;
     const largeCycle = Array.from({ length: count }, (_, index) =>
@@ -62,6 +74,13 @@ describe("GraphIndex and impact analysis", () => {
   }));
   const edges = [edge("a", "b"), edge("b", "c")];
   const graph = { nodes, edges };
+
+  it("shares one index per immutable graph", () => {
+    expect(GraphIndex.for(graph)).toBe(GraphIndex.for(graph));
+    expect(GraphIndex.for({ nodes, edges: [...edges] })).not.toBe(
+      GraphIndex.for(graph),
+    );
+  });
 
   it("supports direct, transitive, and reverse dependency lookup", () => {
     const index = new GraphIndex(graph);

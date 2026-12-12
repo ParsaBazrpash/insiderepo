@@ -99,6 +99,7 @@ export function AnalysisWorkspace() {
   const [comparePending, setComparePending] = useState(false);
   const [compareError, setCompareError] = useState<string>();
   const [exportOpen, setExportOpen] = useState(false);
+  const [exportError, setExportError] = useState<string>();
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [leftOpen, setLeftOpen] = useState(true);
   const [rightOpen, setRightOpen] = useState(true);
@@ -142,6 +143,7 @@ export function AnalysisWorkspace() {
       const reader = response.body.getReader();
       const decoder = new TextDecoder();
       let buffer = "";
+      let received = false;
       while (true) {
         const chunk = await reader.read();
         buffer += decoder.decode(chunk.value, { stream: !chunk.done });
@@ -152,12 +154,17 @@ export function AnalysisWorkspace() {
           const message = parseStreamMessage(line);
           if (message.type === "progress") setProgress(message.progress);
           else if (message.type === "result") {
+            received = true;
             setResult(message);
             setProgress({ phase: "complete", completed: 1, total: 1 });
           } else throw new Error(message.message);
         }
         if (chunk.done) break;
       }
+      if (!received)
+        throw new Error(
+          "The analysis server closed the connection before sending a result.",
+        );
     } catch (cause) {
       if (controller.signal.aborted) return;
       setError(
@@ -187,13 +194,15 @@ export function AnalysisWorkspace() {
         searchInputRef.current?.focus();
       }
       if (event.key === "Escape") {
-        setQuery("");
         setSettingsOpen(false);
+        setExportOpen(false);
+        if (!isEditableTarget(event.target)) setQuery("");
       }
       if (
         !event.metaKey &&
         !event.ctrlKey &&
         !event.altKey &&
+        !isEditableTarget(event.target) &&
         /^[1-7]$/.test(event.key)
       ) {
         const candidate = GRAPH_MODES[Number(event.key) - 1]?.id;
@@ -301,7 +310,18 @@ export function AnalysisWorkspace() {
         exportDiagramJson(input),
         "application/json",
       );
-    else void downloadPng(`${base}.png`, exportSvg(input));
+    else {
+      setExportError(undefined);
+      void downloadPng(`${base}.png`, exportSvg(input))
+        .then(() => setExportOpen(false))
+        .catch((cause: unknown) =>
+          setExportError(
+            cause instanceof Error ? cause.message : "PNG export failed.",
+          ),
+        );
+      return;
+    }
+    setExportError(undefined);
     setExportOpen(false);
   };
 
@@ -438,6 +458,7 @@ export function AnalysisWorkspace() {
                 <p>
                   Exports the current filtered view, not the full repository.
                 </p>
+                {exportError && <p role="alert">{exportError}</p>}
               </div>
             )}
           </div>
@@ -957,6 +978,16 @@ function messageFromUnknown(value: unknown): string | undefined {
     typeof value.message === "string"
     ? value.message
     : undefined;
+}
+
+function isEditableTarget(target: EventTarget | null): boolean {
+  if (!(target instanceof HTMLElement)) return false;
+  return (
+    target.isContentEditable ||
+    target instanceof HTMLInputElement ||
+    target instanceof HTMLTextAreaElement ||
+    target instanceof HTMLSelectElement
+  );
 }
 
 function toggleSet<T>(values: ReadonlySet<T>, value: T): ReadonlySet<T> {

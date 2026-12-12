@@ -106,9 +106,10 @@ export function onboardingDiagram(graph: KnowledgeGraph): {
   for (const section of guide.sections)
     for (const item of section.items) if (item.nodeId) ids.add(item.nodeId);
   for (const step of guide.readingOrder) if (step.nodeId) ids.add(step.nodeId);
+  const index = GraphIndex.for(graph);
   const selected = [...ids]
     .flatMap((id) => {
-      const node = graph.nodes.find((candidate) => candidate.id === id);
+      const node = index.nodesById.get(id);
       return node ? [node] : [];
     })
     .slice(0, 40);
@@ -165,12 +166,14 @@ function entrySection(
   graph: KnowledgeGraph,
   nodes: ReadonlyMap<string, GraphNode>,
 ): OnboardingSection {
+  const index = GraphIndex.for(graph);
   const items = graph.repository.entryPoints.map((entry) => {
     const moduleNode = nodes.get(`module:${entry}`);
-    const edge = graph.edges.find(
-      (candidate) =>
-        candidate.kind === "entry-point" && candidate.target === moduleNode?.id,
-    );
+    const edge = moduleNode
+      ? index.incoming
+          .get(moduleNode.id)
+          ?.find((candidate) => candidate.kind === "entry-point")
+      : undefined;
     return {
       label: entry,
       detail: edge
@@ -200,7 +203,7 @@ function entrySection(
 }
 
 function moduleSection(graph: KnowledgeGraph): OnboardingSection {
-  const index = new GraphIndex(graph);
+  const index = GraphIndex.for(graph);
   const modules = graph.nodes
     .filter(
       (node) => node.kind === "module" && node.path && !isTestPath(node.path),
@@ -263,15 +266,12 @@ function apiSection(
   graph: KnowledgeGraph,
   nodes: ReadonlyMap<string, GraphNode>,
 ): OnboardingSection {
+  const index = GraphIndex.for(graph);
   const items = graph.nodes
     .filter((node) => node.kind === "api-endpoint")
     .sort((a, b) => a.name.localeCompare(b.name))
     .map((endpoint) => {
-      const edge = graph.edges.find(
-        (candidate) =>
-          candidate.kind === "handles-route" &&
-          candidate.target === endpoint.id,
-      );
+      const edge = routeEdge(index, endpoint.id);
       const handler = edge ? nodes.get(edge.source) : undefined;
       return {
         label: endpoint.name,
@@ -390,15 +390,16 @@ function readingOrder(
       path: entry,
     });
   }
+  const index = GraphIndex.for(graph);
   const modules = graph.nodes
     .filter(
       (node) => node.kind === "module" && node.path && !isTestPath(node.path),
     )
     .map((node) => ({
       node,
-      degree: graph.edges.filter(
-        (edge) => edge.source === node.id || edge.target === node.id,
-      ).length,
+      degree:
+        (index.incoming.get(node.id)?.length ?? 0) +
+        (index.outgoing.get(node.id)?.length ?? 0),
     }))
     .sort((a, b) => b.degree - a.degree || a.node.id.localeCompare(b.node.id));
   for (const { node } of modules.slice(0, 5)) {
@@ -412,10 +413,7 @@ function readingOrder(
   for (const endpoint of graph.nodes.filter(
     (node) => node.kind === "api-endpoint",
   )) {
-    const edge = graph.edges.find(
-      (candidate) =>
-        candidate.kind === "handles-route" && candidate.target === endpoint.id,
-    );
+    const edge = routeEdge(index, endpoint.id);
     const handler = edge ? nodes.get(edge.source) : undefined;
     if (!handler?.path) continue;
     push({
@@ -437,6 +435,12 @@ function readingOrder(
     });
   }
   return steps.slice(0, 12);
+}
+
+function routeEdge(index: GraphIndex, endpointId: string) {
+  return index.incoming
+    .get(endpointId)
+    ?.find((edge) => edge.kind === "handles-route");
 }
 
 function isDataPackage(name: string): boolean {

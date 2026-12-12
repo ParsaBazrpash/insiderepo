@@ -1,0 +1,112 @@
+{
+  "environment": {
+    "node": "v23.11.0",
+    "platform": "darwin 25.3.0 arm64",
+    "cpu": "Apple M4",
+    "browser": "Playwright Chromium (headless), 1280x720 viewport",
+    "measurement": "wall-clock from mode change until the layout status disappears and node count is stable for 300 ms; long tasks from PerformanceObserver"
+  },
+  "results": {
+    "synthetic-medium": {
+      "firstGraphMs": 1765,
+      "samples": [
+        {
+          "mode": "architecture",
+          "detailLevel": 1,
+          "nodes": 16,
+          "layoutMs": 310,
+          "longTasks": 0,
+          "longestTaskMs": 0
+        },
+        {
+          "mode": "architecture",
+          "detailLevel": 2,
+          "nodes": 16,
+          "layoutMs": 309,
+          "longTasks": 0,
+          "longestTaskMs": 0
+        },
+        {
+          "mode": "architecture",
+          "detailLevel": 3,
+          "nodes": 16,
+          "layoutMs": 309,
+          "longTasks": 0,
+          "longestTaskMs": 0
+        },
+        {
+          "mode": "modules",
+          "detailLevel": 1,
+          "nodes": 70,
+          "layoutMs": 1057,
+          "longTasks": 0,
+          "longestTaskMs": 0
+        },
+        {
+          "mode": "modules",
+          "detailLevel": 2,
+          "nodes": 140,
+          "layoutMs": 6485,
+          "longTasks": 0,
+          "longestTaskMs": 0
+        },
+        {
+          "mode": "modules",
+          "detailLevel": 3,
+          "nodes": 260,
+          "layoutMs": 145260,
+          "longTasks": 0,
+          "longestTaskMs": 0
+        },
+        {
+          "mode": "functions",
+          "detailLevel": 1,
+          "nodes": 70,
+          "layoutMs": 773,
+          "longTasks": 0,
+          "longestTaskMs": 0
+        },
+        {
+          "mode": "functions",
+          "detailLevel": 2,
+          "nodes": 140,
+          "layoutMs": 5032,
+          "longTasks": 0,
+          "longestTaskMs": 0
+        },
+        {
+          "mode": "functions",
+          "detailLevel": 3,
+          "nodes": 260,
+          "layoutMs": 54855,
+          "longTasks": 0,
+          "longestTaskMs": 0
+        },
+        {
+          "mode": "api",
+          "detailLevel": 1,
+          "nodes": 70,
+          "layoutMs": 334,
+          "longTasks": 0,
+          "longestTaskMs": 0
+        },
+        {
+          "mode": "api",
+          "detailLevel": 2,
+          "nodes": 140,
+          "layoutMs": 344,
+          "longTasks": 0,
+          "longestTaskMs": 0
+        },
+        {
+          "mode": "api",
+          "detailLevel": 3,
+          "nodes": 169,
+          "layoutMs": 350,
+          "longTasks": 0,
+          "longestTaskMs": 0
+        }
+      ]
+    }
+  }
+}

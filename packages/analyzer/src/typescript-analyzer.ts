@@ -1,4 +1,3 @@
-import { readFile } from "node:fs/promises";
 import path from "node:path";
 import ts from "typescript";
 import type {
@@ -10,10 +9,12 @@ import type {
 } from "@insiderepo/shared";
 import { createModuleResolver, type ModuleResolution } from "./module-resolver";
 import { sourcePosition, stableId } from "./path-utils";
+import { readRepositoryText } from "./safe-read";
 import type {
   ParsedRepository,
   RepositoryDetection,
   RepositoryInventory,
+  ScanLimits,
   ScanOptions,
 } from "./types";
 
@@ -45,12 +46,42 @@ type PendingReExport = {
   importedName?: string;
   exportedName?: string;
 };
+type PendingRouteHandler = {
+  moduleId: string;
+  endpointId: string;
+  file: string;
+  handlerName: string;
+  evidence: SourceReference;
+  importBinding?: ImportBinding;
+};
 type FileSymbols = {
   declarations: Map<string, string[]>;
   exports: Map<string, string>;
   imports: Map<string, ImportBinding>;
   classMethods: Map<string, Map<string, string>>;
 };
+
+const DEFAULT_SOURCE_FILE_BYTES = 1_500_000;
+
+/** Directories of the root or workspace packages that declare `next`. */
+function nextApplicationRoots(detection: RepositoryDetection): string[] {
+  const workspacePaths = new Set(
+    detection.metadata.workspaces.map((workspace) => workspace.path),
+  );
+  const roots: string[] = [];
+  for (const [manifestPath, manifest] of detection.packageManifests) {
+    const directory = path.posix.dirname(manifestPath);
+    const root = directory === "." ? "" : directory;
+    if (root && !workspacePaths.has(root)) continue;
+    const dependencies = {
+      ...manifest.dependencies,
+      ...manifest.devDependencies,
+      ...manifest.peerDependencies,
+    };
+    if ("next" in dependencies) roots.push(root);
+  }
+  return roots.sort((a, b) => b.length - a.length || a.localeCompare(b));
+}
 
 const HTTP_METHODS = new Set([
   "GET",
@@ -65,7 +96,9 @@ const HTTP_METHODS = new Set([
 export async function analyzeTypeScriptRepository(
   inventory: RepositoryInventory,
   detection: RepositoryDetection,
-  options: Pick<ScanOptions, "signal" | "onProgress"> = {},
+  options: Pick<ScanOptions, "signal" | "onProgress"> & {
+    limits?: Partial<Pick<ScanLimits, "maxFileBytes">>;
+  } = {},
 ): Promise<ParsedRepository> {
   const nodes = new Map<string, GraphNode>();
   const edges = new Map<string, GraphEdge>();
@@ -76,6 +109,11 @@ export async function analyzeTypeScriptRepository(
   const pendingInheritance: PendingInheritance[] = [];
   const pendingExports: PendingExport[] = [];
   const pendingReExports: PendingReExport[] = [];
+  const pendingRouteHandlers: PendingRouteHandler[] = [];
+  const nextRouteFiles: { filePath: string; moduleId: string }[] = [];
+  const nextAppRoots = nextApplicationRoots(detection);
+  const maxFileBytes =
+    options.limits?.maxFileBytes ?? DEFAULT_SOURCE_FILE_BYTES;
   const counters = emptyCounters();
   const { resolve, diagnostics: resolverDiagnostics } =
     await createModuleResolver(inventory, detection);
@@ -94,7 +132,7 @@ export async function analyzeTypeScriptRepository(
     });
     let text: string;
     try {
-      text = await readFile(file.absolutePath, "utf8");
+      text = await readRepositoryText(file.absolutePath, maxFileBytes);
     } catch (error) {
       diagnostics.push({
         code: "source-unreadable",
@@ -104,7 +142,20 @@ export async function analyzeTypeScriptRepository(
       });
       continue;
     }
-    analyzeFile(file.path, text);
+    try {
+      analyzeFile(file.path, file.language ?? "typescript", text);
+    } catch (error) {
+      // Pathologically nested source can exhaust the parser's call stack.
+      // One hostile file must not abort the repository analysis.
+      if (!(error instanceof RangeError)) throw error;
+      diagnostics.push({
+        code: "source-too-complex",
+        severity: "warning",
+        message:
+          "The file is nested too deeply to analyze safely; its symbols and relationships may be incomplete.",
+        path: file.path,
+      });
+    }
     completed += 1;
   }
 
@@ -115,6 +166,8 @@ export async function analyzeTypeScriptRepository(
       pendingCalls.length + pendingInheritance.length + pendingExports.length,
   });
   resolvePendingRelationships();
+  for (const route of nextRouteFiles)
+    detectNextRoutes(route.filePath, route.moduleId);
   const entryPoints = createEntryPointEdges(detection.metadata.entryPoints);
   counters.moduleDependencies = [...edges.values()].filter(
     (edge) =>
@@ -196,10 +249,11 @@ export async function analyzeTypeScriptRepository(
     }
   }
 
-  function analyzeFile(filePath: string, text: string) {
-    const language =
-      inventory.files.find((file) => file.path === filePath)?.language ??
-      "typescript";
+  function analyzeFile(
+    filePath: string,
+    language: "javascript" | "typescript",
+    text: string,
+  ) {
     const scriptKind = filePath.endsWith("x")
       ? language === "typescript"
         ? ts.ScriptKind.TSX
@@ -664,7 +718,7 @@ export async function analyzeTypeScriptRepository(
     };
 
     visit(sourceFile);
-    detectNextRoutes(filePath, moduleId, fileSymbols, sourceFile);
+    if (nextAppRoots.length > 0) nextRouteFiles.push({ filePath, moduleId });
   }
 
   function handleVariableStatement(
@@ -943,10 +997,11 @@ export async function analyzeTypeScriptRepository(
           [evidence],
         );
       else
-        pendingCalls.push({
-          caller: moduleId,
+        pendingRouteHandlers.push({
+          moduleId,
+          endpointId,
           file: filePath,
-          callee: handler.text,
+          handlerName: handler.text,
           evidence,
           importBinding: fileSymbols.imports.get(handler.text),
         });
@@ -961,56 +1016,50 @@ export async function analyzeTypeScriptRepository(
       );
   }
 
-  function detectNextRoutes(
-    filePath: string,
-    moduleId: string,
-    fileSymbols: FileSymbols,
-    sourceFile: ts.SourceFile,
-  ) {
-    if (
-      !detection.metadata.frameworks.some(
-        (framework) => framework.name === "nextjs",
-      )
-    )
-      return;
-    const appMatch = filePath.match(/^(?:src\/)?app\/(.*)\/route\.[cm]?[jt]s$/);
-    if (appMatch) {
-      const route = nextRoutePath(appMatch[1] ?? "");
-      for (const method of HTTP_METHODS) {
-        const handler = fileSymbols.exports.get(method);
-        if (!handler) continue;
-        addNextEndpoint(method, route, handler, "verified");
-      }
-      return;
-    }
-    const pagesMatch = filePath.match(
-      /^(?:src\/)?pages\/api\/(.*)\.[cm]?[jt]sx?$/,
-    );
-    if (pagesMatch) {
-      const route = nextRoutePath(pagesMatch[1] ?? "");
-      addNextEndpoint(
-        "ANY",
-        `/api${route === "/index" ? "" : route}`,
-        fileSymbols.exports.get("default") ?? moduleId,
-        "inferred",
+  /**
+   * Runs after exports are resolved so `export { handler as GET }` and
+   * re-exported handlers count. Route paths are matched relative to every
+   * package directory that declares `next`, so monorepo apps are covered.
+   */
+  function detectNextRoutes(filePath: string, moduleId: string) {
+    const fileSymbols = symbolsByFile.get(filePath);
+    if (!fileSymbols) return;
+    for (const appRoot of nextAppRoots) {
+      if (appRoot && !filePath.startsWith(`${appRoot}/`)) continue;
+      const relative = appRoot ? filePath.slice(appRoot.length + 1) : filePath;
+      const appMatch = relative.match(
+        /^(?:src\/)?app\/(?:(.*)\/)?route\.[cm]?[jt]s$/,
       );
+      if (appMatch) {
+        const route = nextRoutePath(appMatch[1] ?? "");
+        for (const method of HTTP_METHODS) {
+          const handler = fileSymbols.exports.get(method);
+          if (!handler) continue;
+          addNextEndpoint(method, route, handler);
+        }
+        return;
+      }
+      const pagesMatch = relative.match(
+        /^(?:src\/)?pages\/api\/(.*)\.[cm]?[jt]sx?$/,
+      );
+      if (pagesMatch) {
+        const route = nextRoutePath(pagesMatch[1] ?? "");
+        addNextEndpoint(
+          "ANY",
+          `/api${route === "/" ? "" : route}`,
+          fileSymbols.exports.get("default") ?? moduleId,
+        );
+        return;
+      }
     }
 
-    function addNextEndpoint(
-      method: string,
-      route: string,
-      handler: string,
-      confidence: "verified" | "inferred",
-    ) {
+    function addNextEndpoint(method: string, route: string, handler: string) {
       const endpointId = stableId("api", `${method}:${route}:${filePath}`);
-      const evidence =
-        nodes.get(handler)?.source ??
-        sourcePosition(
-          sourceFile,
-          filePath,
-          0,
-          Math.min(sourceFile.getEnd(), 1),
-        );
+      const evidence = nodes.get(handler)?.source ?? {
+        file: filePath,
+        line: 1,
+        column: 1,
+      };
       addNode({
         id: endpointId,
         kind: "api-endpoint",
@@ -1024,7 +1073,7 @@ export async function analyzeTypeScriptRepository(
         handler,
         endpointId,
         "handles-route",
-        confidence,
+        "inferred",
         "framework-convention",
         [evidence],
       );
@@ -1136,6 +1185,39 @@ export async function analyzeTypeScriptRepository(
         pending.file,
         pending.evidence,
       );
+    }
+    for (const pending of pendingRouteHandlers) {
+      const target = resolveSymbol(
+        pending.file,
+        pending.handlerName,
+        pending.importBinding,
+      );
+      if (target) {
+        addEdge(
+          target,
+          pending.endpointId,
+          "handles-route",
+          "inferred",
+          "framework-convention",
+          [pending.evidence],
+        );
+        continue;
+      }
+      addEdge(
+        pending.moduleId,
+        pending.endpointId,
+        "handles-route",
+        "inferred",
+        "framework-convention",
+        [pending.evidence],
+      );
+      diagnostics.push({
+        code: "route-handler-unresolved",
+        severity: "info",
+        message: `Route handler '${pending.handlerName}' did not resolve to a unique declaration; the route is attributed to its module.`,
+        path: pending.file,
+        source: pending.evidence,
+      });
     }
     for (const pending of pendingInheritance) {
       const target = resolveSymbol(
@@ -1387,15 +1469,23 @@ export async function analyzeTypeScriptRepository(
     const id = stableId("edge", identity);
     const existing = edges.get(id);
     if (existing) {
-      const merged = [...existing.evidence, ...evidence].filter(
-        (item, index, all) =>
-          all.findIndex(
-            (candidate) =>
-              `${candidate.file}:${candidate.line}:${candidate.column}` ===
-              `${item.file}:${item.line}:${item.column}`,
-          ) === index,
+      if (evidence.length === 0) return;
+      const seen = new Set(
+        existing.evidence.map(
+          (item) => `${item.file}:${item.line}:${item.column}`,
+        ),
       );
-      edges.set(id, { ...existing, evidence: merged });
+      const additions = evidence.filter((item) => {
+        const key = `${item.file}:${item.line}:${item.column}`;
+        if (seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      });
+      if (additions.length > 0)
+        edges.set(id, {
+          ...existing,
+          evidence: [...existing.evidence, ...additions],
+        });
       return;
     }
     edges.set(id, {

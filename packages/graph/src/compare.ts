@@ -188,15 +188,26 @@ function reconcileMovedSymbols(
   added: readonly SymbolChange[],
   removed: readonly SymbolChange[],
 ): { added: SymbolChange[]; removed: SymbolChange[] } {
-  const count = (changes: readonly SymbolChange[], key: string) =>
-    changes.filter((change) => symbolKey(change) === key).length;
+  const group = (changes: readonly SymbolChange[]) => {
+    const groups = new Map<string, SymbolChange[]>();
+    for (const change of changes) {
+      const key = symbolKey(change);
+      const list = groups.get(key) ?? [];
+      list.push(change);
+      groups.set(key, list);
+    }
+    return groups;
+  };
+  const addedByKey = group(added);
+  const removedByKey = group(removed);
   const removedIds = new Set<string>();
   const addedIds = new Set<string>();
-  for (const change of added) {
-    const key = symbolKey(change);
-    if (count(added, key) !== 1 || count(removed, key) !== 1) continue;
-    const match = removed.find((item) => symbolKey(item) === key);
-    if (!match) continue;
+  for (const [key, candidates] of addedByKey) {
+    const matches = removedByKey.get(key);
+    const change = candidates[0];
+    const match = matches?.[0];
+    if (candidates.length !== 1 || matches?.length !== 1 || !change || !match)
+      continue;
     addedIds.add(change.id);
     removedIds.add(match.id);
   }
@@ -248,11 +259,14 @@ function dependencyChanges(
     [...base.nodes, ...head.nodes].map((node) => [node.id, node.name]),
   );
   const changes: DependencyChange[] = [];
+  const baseTargets = dependencyTargets(base);
+  const headTargets = dependencyTargets(head);
+  const empty: ReadonlySet<string> = new Set();
   for (const [nodeId, headNode] of headNodes) {
     const baseNode = baseNodes.get(nodeId);
     if (!baseNode || !SYMBOL_KINDS.has(headNode.kind)) continue;
-    const before = dependencyTargets(base, nodeId);
-    const after = dependencyTargets(head, nodeId);
+    const before = baseTargets.get(nodeId) ?? empty;
+    const after = headTargets.get(nodeId) ?? empty;
     const addedTargets = [...after]
       .filter((id) => !before.has(id))
       .sort()
@@ -273,17 +287,18 @@ function dependencyChanges(
   return changes.sort((a, b) => a.nodeId.localeCompare(b.nodeId));
 }
 
-function dependencyTargets(graph: KnowledgeGraph, nodeId: string): Set<string> {
-  return new Set(
-    graph.edges
-      .filter(
-        (edge) =>
-          edge.source === nodeId &&
-          edge.confidence !== "unresolved" &&
-          DEPENDENCY_KINDS.has(edge.kind),
-      )
-      .map((edge) => edge.target),
-  );
+function dependencyTargets(
+  graph: KnowledgeGraph,
+): ReadonlyMap<string, ReadonlySet<string>> {
+  const targets = new Map<string, Set<string>>();
+  for (const edge of graph.edges) {
+    if (edge.confidence === "unresolved" || !DEPENDENCY_KINDS.has(edge.kind))
+      continue;
+    const set = targets.get(edge.source) ?? new Set<string>();
+    set.add(edge.target);
+    targets.set(edge.source, set);
+  }
+  return targets;
 }
 
 function buildProjection(

@@ -1,9 +1,11 @@
-import { open, opendir, readFile, realpath, stat } from "node:fs/promises";
+import { constants } from "node:fs";
+import { open, opendir, realpath, stat } from "node:fs/promises";
 import path from "node:path";
 import ignore, { type Ignore } from "ignore";
 import type { AnalysisDiagnostic } from "@insiderepo/shared";
 import { detectSupportedLanguage } from "./language";
 import { isWithinRoot, toPosixPath } from "./path-utils";
+import { readRepositoryText, UnsafeFileError } from "./safe-read";
 import type {
   InventoryFile,
   RepositoryInventory,
@@ -15,7 +17,10 @@ export const DEFAULT_SCAN_LIMITS: ScanLimits = {
   maxFileBytes: 1_500_000,
   maxRepositoryBytes: 250_000_000,
   maxFiles: 50_000,
+  maxDirectories: 50_000,
 };
+
+const MAX_GITIGNORE_BYTES = 256 * 1024;
 
 const DEFAULT_EXCLUSIONS = [
   ".git/",
@@ -80,6 +85,11 @@ export async function scanRepository(
   async function walk(relativeDirectory: string): Promise<void> {
     throwIfAborted(options.signal);
     const absoluteDirectory = path.join(root, relativeDirectory);
+    if (directories.length >= limits.maxDirectories)
+      throw new ScanLimitError(
+        "directory-count-limit",
+        `Repository exceeds the ${limits.maxDirectories.toLocaleString()} directory limit.`,
+      );
     directories.push(toPosixPath(relativeDirectory) || ".");
     await addNestedGitignore(
       matcher,
@@ -123,7 +133,7 @@ export async function scanRepository(
         continue;
       }
 
-      const absolute = path.join(root, relative);
+      let absolute = path.join(root, relative);
       if (entry.isSymbolicLink()) {
         skippedFiles += 1;
         if (!options.followSymbolicLinks) {
@@ -157,6 +167,9 @@ export async function scanRepository(
           });
           continue;
         }
+        if (!targetStats.isFile()) continue;
+        skippedFiles -= 1;
+        absolute = target;
       }
 
       if (entry.isDirectory()) {
@@ -182,6 +195,10 @@ export async function scanRepository(
           message: errorMessage(error),
           path: relative,
         });
+        continue;
+      }
+      if (!fileStats.isFile()) {
+        skippedFiles += 1;
         continue;
       }
       if (fileStats.size > limits.maxFileBytes) {
@@ -228,7 +245,8 @@ export async function scanRepository(
 
 export class ScanLimitError extends Error {
   constructor(
-    readonly code: "file-count-limit" | "repository-size-limit",
+    readonly code:
+      "file-count-limit" | "repository-size-limit" | "directory-count-limit",
     message: string,
   ) {
     super(message);
@@ -245,13 +263,16 @@ async function addNestedGitignore(
   const gitignorePath = path.join(directory, ".gitignore");
   let contents: string;
   try {
-    contents = await readFile(gitignorePath, "utf8");
+    contents = await readRepositoryText(gitignorePath, MAX_GITIGNORE_BYTES);
   } catch (error) {
     if (isMissing(error)) return;
     diagnostics.push({
       code: "gitignore-unreadable",
       severity: "warning",
-      message: errorMessage(error),
+      message:
+        error instanceof UnsafeFileError || isSymbolicLinkLoop(error)
+          ? "Ignored .gitignore that is not a regular file within the size limit."
+          : errorMessage(error),
       path: toPosixPath(path.join(relativeDirectory, ".gitignore")),
     });
     return;
@@ -262,19 +283,26 @@ async function addNestedGitignore(
   );
 }
 
-function prefixIgnorePattern(line: string, base: string): string {
-  if (!base || line === "" || line.startsWith("#")) return line;
+export function prefixIgnorePattern(line: string, base: string): string {
+  if (!base || line.trim() === "" || line.startsWith("#")) return line;
   const negated = line.startsWith("!");
   const value = negated ? line.slice(1) : line;
   const anchored = value.startsWith("/") ? value.slice(1) : value;
-  const prefixed = value.includes("/")
+  // A trailing slash only restricts a pattern to directories; per gitignore
+  // rules, only a leading or middle slash anchors it to this directory.
+  const prefixed = value.replace(/\/+$/, "").includes("/")
     ? `${base}/${anchored}`
     : `${base}/**/${anchored}`;
   return negated ? `!${prefixed}` : prefixed;
 }
 
 async function isBinaryFile(file: string): Promise<boolean> {
-  const handle = await open(file, "r");
+  const handle = await open(
+    file,
+    constants.O_RDONLY |
+      (constants.O_NOFOLLOW ?? 0) |
+      (constants.O_NONBLOCK ?? 0),
+  );
   try {
     const buffer = Buffer.allocUnsafe(8192);
     const { bytesRead } = await handle.read(buffer, 0, buffer.length, 0);
@@ -307,6 +335,15 @@ function isMissing(error: unknown): boolean {
     error !== null &&
     "code" in error &&
     error.code === "ENOENT"
+  );
+}
+
+function isSymbolicLinkLoop(error: unknown): boolean {
+  return (
+    typeof error === "object" &&
+    error !== null &&
+    "code" in error &&
+    error.code === "ELOOP"
   );
 }
 

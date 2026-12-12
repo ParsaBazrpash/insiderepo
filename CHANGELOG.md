@@ -36,6 +36,22 @@ All notable changes follow [Keep a Changelog](https://keepachangelog.com/en/1.1.
 - CLI terminal progress that redraws one throttled status line on terminals and prints one line per phase when redirected; default-port fallback; help examples; and a browser-launch failure that warns instead of stopping the server.
 - Interactive GitHub imports are labeled `github.com/owner/repository@revision` in the workspace.
 - `pnpm package:test` now drives the installed tarball through invalid input, an occupied port, a real workspace launch, the loopback request guard, and SIGINT shutdown.
+- `pnpm bench`: a reproducible benchmark harness with deterministic small, medium, and large synthetic repositories plus two real code bases, measuring analysis phases, graph queries, every projection mode, serialization, and memory. Results are in `docs/PERFORMANCE.md`.
+- Milestone 6 audit report in `docs/AUDIT.md`.
+
+### Changed
+
+- Node.js 22 or newer is required (Node 20 reached end-of-life in April 2026). The upgrade to `tar` 8, which closes 22 advisories in archive extraction, requires it.
+- Next.js route edges are now `inferred` everywhere, matching the documented confidence model. Routes are found in monorepo workspace apps, the root `app/route.ts` maps to `/`, and renamed (`export { handler as GET }`) and re-exported handlers are recognized.
+- Express routes whose handler is imported now link the handler to the endpoint. Previously this created a misleading `calls` edge and left the endpoint without a handler.
+- The architecture view expands a directory one level at a time, attaches modules to their directories, and shows root-level modules. Expanding `src` no longer also expands `src2`.
+- Landing-page preview copy no longer calls a static illustration "analyzed locally" or labels an inferred API route "Verified".
+
+### Performance
+
+- Revision comparison, onboarding, call-path diagnostics, cycle detection, and the architecture projection no longer scan every edge or node per item. On the 10,000-module synthetic repository the baseline did not finish the query suite within 15 minutes; see `docs/PERFORMANCE.md` for before and after measurements.
+- Source parsing no longer searches the file inventory once per file, and evidence merging is linear.
+- Graph indexes and dependency cycles are cached per immutable graph, so the workspace's projections, impact, and call paths reuse them. The inspector memoizes impact and call-path results.
 
 ### Fixed
 
@@ -44,11 +60,28 @@ All notable changes follow [Keep a Changelog](https://keepachangelog.com/en/1.1.
 - The CLI's default GitHub import timeout was 30 milliseconds instead of 30 seconds.
 - A Ctrl+C during a GitHub import exited with code 1 instead of 130.
 - The landing-page accessibility scan was flaky because it could measure a theme color transition mid-flight. The scan now emulates reduced motion.
+- A TypeScript `paths` catch-all such as `"*": ["src/*"]` marked every npm import as unresolved. Unmatched catch-alls now fall through to package resolution, and the most specific alias wins.
+- A nested `.gitignore` pattern with a trailing slash (`cache/`) was anchored to its directory instead of matching at any depth.
+- Paths such as `..cache` inside the repository were treated as outside it.
+- A source file nested deeply enough to overflow the parser's stack aborted the whole analysis. It now produces a `source-too-complex` diagnostic.
+- The workspace spun forever if the analysis stream ended without a result.
+- Number-key mode shortcuts and Escape fired while typing in search and filter fields.
+- Graph layout failures and PNG export failures were silent. Both now show an error.
+- Graph nodes could not be selected or expanded from the keyboard. Enter selects the focused node and Space toggles a directory.
+- Diagram downloads leaked object URLs.
+- Copying the install command failed silently when clipboard access was denied.
 
 ### Security
 
 - Local analysis and comparison APIs now require a loopback `Host` and an exactly matching `Origin`, reject cross-site fetch metadata, and ignore `X-Forwarded-Host`. This closes a DNS-rebinding path that could read local repositories.
 - `pnpm dev` and `pnpm --filter @insiderepo/web start` bind to `127.0.0.1` instead of all interfaces.
+- **Critical:** revision comparison used `git archive`, which runs smudge-filter commands configured in the analyzed repository's `.git/config`. Opening a hostile repository and comparing two revisions executed arbitrary commands. Snapshots are now read with `git ls-tree` and `git cat-file --batch`. Git runs with `core.fsmonitor` disabled, protocols disabled, and inherited `GIT_*` variables removed. Symlinks, submodules, and unsafe paths in a revision are not written.
+- The source viewer's string-highlighting patterns backtracked exponentially: about 20 backslashes in one line froze the tab for over a second, and each additional backslash doubled the time. The patterns are now linear, and lines over 2,000 characters are shown unhighlighted.
+- A `.gitignore`, `package.json`, or `tsconfig.json` that was a symlink to a FIFO or `/dev/zero` hung or exhausted memory, and followed source symlinks could point at FIFOs. All repository reads now use one bounded reader that refuses non-regular files. Scanning also enforces a 50,000-directory limit.
+- Added a Content Security Policy with `connect-src 'self'`, plus `nosniff`, frame denial, `no-referrer`, and same-origin opener and resource policies. The `X-Powered-By` header is removed.
+- Upgraded `tar` from 7.5.24 to 8.1.7, resolving 21 high and 1 moderate advisory in archive extraction (symlink escapes, PAX header forgery, and memory exhaustion).
+- Mermaid and SVG exports strip markup characters and XML-invalid control characters from repository-controlled names.
+- The comparison endpoint downloaded a GitHub repository before refusing it, and GitHub imports in the web app ignored a closed tab. Remote input is now refused up front and cancellation reaches the download.
 
 ### Known limitations
 

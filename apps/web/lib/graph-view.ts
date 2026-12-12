@@ -156,32 +156,39 @@ export function projectGraph(
   let candidateEdges: GraphEdge[];
 
   if (mode === "architecture") {
-    const expanded = options.expandedGroups ?? new Set<string>();
+    const expandedPaths = new Set<string>();
+    for (const id of options.expandedGroups ?? []) {
+      if (!id.startsWith("directory:")) continue;
+      expandedPaths.add(id.slice("directory:".length));
+    }
+    // A directory or module is shown when its parent directory is expanded.
+    const parentExpanded = (nodePath: string | undefined) => {
+      if (!nodePath) return false;
+      const separator = nodePath.lastIndexOf("/");
+      return separator > 0 && expandedPaths.has(nodePath.slice(0, separator));
+    };
     candidates = graph.nodes.filter((node) => {
       if (node.kind === "repository") return true;
       if (node.kind === "directory") {
         const depth = (node.path?.match(/\//g) ?? []).length;
-        return depth <= 1 || [...expanded].some((id) => node.id.startsWith(id));
+        return depth <= 1 || parentExpanded(node.path);
       }
       return (
         node.kind === "module" &&
-        [...expanded].some((id) => {
-          const directory = graph.nodes.find(
-            (candidate) => candidate.id === id,
-          );
-          return Boolean(
-            directory?.path && node.path?.startsWith(`${directory.path}/`),
-          );
-        })
+        (!node.path?.includes("/") || parentExpanded(node.path))
       );
     });
     const ids = new Set(candidates.map((node) => node.id));
-    candidateEdges = graph.edges.filter(
-      (edge) =>
-        (edge.kind === "contains" || edge.kind === "declares") &&
-        ids.has(edge.source) &&
-        ids.has(edge.target),
-    );
+    // Modules are declared by files, which this view hides, so each visible
+    // module borrows its file's `contains` edge to stay attached to its
+    // directory.
+    candidateEdges = graph.edges.flatMap((edge) => {
+      if (edge.kind !== "contains" || !ids.has(edge.source)) return [];
+      if (ids.has(edge.target)) return [edge];
+      if (!edge.target.startsWith("file:")) return [];
+      const moduleId = `module:${edge.target.slice("file:".length)}`;
+      return ids.has(moduleId) ? [{ ...edge, target: moduleId }] : [];
+    });
   } else if (mode === "files" || mode === "modules") {
     candidates = graph.nodes.filter((node) =>
       mode === "files"

@@ -21,6 +21,10 @@ The TypeScript parser extracts static imports, literal dynamic imports, CommonJS
 
 Framework conventions add Next.js App Router HTTP exports, Pages API files, and conventional Express router endpoints. Convention-derived route relationships are marked `inferred`; direct syntax and resolved modules are `verified`.
 
+Next.js routes are recognized under `app/` or `src/app/` (and `pages/api/`) relative to the repository root and to every workspace package that declares `next`, so monorepo apps such as `apps/web/app/api/users/route.ts` are found. The root `app/route.ts` maps to `/`. Route handlers are resolved after exports, so `export { handler as GET }` and `export { GET } from "./handlers"` are recognized. Express handlers passed by name resolve to the local or imported declaration; a handler name that resolves nowhere attaches the route to its module and records a `route-handler-unresolved` diagnostic. Route handlers never produce `calls` edges.
+
+For TypeScript `paths`, the most specific pattern wins (an exact match, then the longest wildcard prefix). If a catch-all pattern such as `"*": ["src/*"]` does not match a file, resolution falls through to workspace and external packages, so `import "zod"` is still external. A specific alias that does not resolve is reported as unresolved. `tsconfig` `extends` chains are not followed.
+
 InsideRepo does not guess computed imports, runtime dependency injection, reflection, monkey patching, polymorphic dispatch, arbitrary Express wrappers, or calls through ambiguous/property-valued expressions. Failed local/alias/workspace resolution creates an `unresolved-reference` node, unresolved edge, and diagnostic instead of a fabricated target.
 
 Identifier calls that import a missing export, or that match more than one local declaration, become unresolved `calls` edges. Calls with no unique local or imported target, including external package calls and property calls other than `this.method()`, produce `call-unsupported` diagnostics and no invented callee. Each file keeps at most 40 of these call diagnostics.
@@ -47,7 +51,7 @@ Provenance values distinguish filesystem inventory, syntax, TypeScript resolutio
 
 `buildOnboardingGuide` summarizes only facts present on the graph: repository metadata, entry points, high-connectivity modules, recognized configuration files, API endpoints, imports of known database or ORM packages, and test files. Missing sections say that no evidence was found. No AI service is used.
 
-`compareArchitectures` diffs two knowledge graphs by stable id. It reports added and removed files and symbols, dependency target changes, added and removed relationships, and dependency cycles present in the head graph but not the base. A uniquely named declaration whose only difference is its source offset is not listed as removed. `compareRepositoryRevisions` in `@insiderepo/core` resolves two Git commits, extracts each with `git archive`, analyzes the trees, and deletes the temporary copies. It does not check out the revisions or execute their code.
+`compareArchitectures` diffs two knowledge graphs by stable id. It reports added and removed files and symbols, dependency target changes, added and removed relationships, and dependency cycles present in the head graph but not the base. A uniquely named declaration whose only difference is its source offset is not listed as removed. `compareRepositoryRevisions` in `@insiderepo/core` resolves two Git commits, lists each tree with `git ls-tree`, writes regular blobs from `git cat-file --batch` into a temporary directory, analyzes the trees, and deletes the temporary copies. It does not check out the revisions, use `git archive`, run filters or hooks, or execute repository code. Symlinks and submodules in the revision are not materialized.
 
 `GraphSearchIndex` searches indexed files, directories, functions, classes, interfaces, type aliases, modules, and API endpoints. Results are ranked by name and path and returned in stable order.
 
@@ -64,6 +68,7 @@ const graph = await analyzeRepository("/absolute/repository", {
     maxFileBytes: 1_500_000,
     maxRepositoryBytes: 250_000_000,
     maxFiles: 50_000,
+    maxDirectories: 50_000,
   },
   signal: abortController.signal,
   onProgress(progress) {

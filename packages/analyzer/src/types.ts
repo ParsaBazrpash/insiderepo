@@ -14,6 +14,7 @@ export type ScanLimits = {
   maxFileBytes: number;
   maxRepositoryBytes: number;
   maxFiles: number;
+  maxDirectories: number;
 };
 
 export type ScanOptions = {

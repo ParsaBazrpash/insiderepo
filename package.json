@@ -6,9 +6,10 @@
   "license": "MIT",
   "packageManager": "pnpm@11.25.0",
   "engines": {
-    "node": ">=20.11.0"
+    "node": ">=22.0.0"
   },
   "scripts": {
+    "bench": "tsup --config benchmarks/tsup.config.ts && node benchmarks/.dist/run.mjs",
     "build": "pnpm --filter @insiderepo/web build && pnpm --filter insiderepo build:cli",
     "dev": "pnpm --filter @insiderepo/web dev",
     "e2e": "pnpm --filter @insiderepo/web build && playwright test",
@@ -17,7 +18,7 @@
     "lint": "pnpm -r --if-present lint",
     "package:test": "node packages/cli/scripts/test-local-package.mjs",
     "test": "pnpm -r --if-present test",
-    "typecheck": "pnpm -r --if-present typecheck",
+    "typecheck": "pnpm -r --if-present typecheck && tsc -p benchmarks/tsconfig.json",
     "validate": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm test && pnpm build && pnpm -r --if-present smoke && pnpm package:test"
   },
   "devDependencies": {

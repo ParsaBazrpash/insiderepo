@@ -1,4 +1,4 @@
-import { readFile } from "node:fs/promises";
+import { CONFIG_FILE_BYTES, readRepositoryText } from "./safe-read";
 import path from "node:path";
 import ts from "typescript";
 import type { AnalysisDiagnostic } from "@insiderepo/shared";
@@ -74,28 +74,30 @@ export async function createModuleResolver(
     }
 
     for (const config of nearestFirst(aliases, fromFile)) {
-      for (const [pattern, replacements] of Object.entries(config.paths)) {
-        const match = matchAlias(pattern, specifier);
-        if (match === undefined) continue;
-        for (const replacement of replacements) {
-          const substituted = replacement.replace("*", match);
-          const candidate = path.posix.normalize(
-            path.posix.join(config.directory, config.baseUrl, substituted),
-          );
-          const resolved = resolveFile(candidate, files);
-          if (resolved)
-            return {
-              kind: "internal",
-              path: resolved,
-              provenance: "typescript-resolution",
-            };
-        }
-        return {
-          kind: "unresolved",
-          specifier,
-          provenance: "typescript-resolution",
-        };
+      const best = bestAliasMatch(config.paths, specifier);
+      if (!best) continue;
+      for (const replacement of best.replacements) {
+        const substituted = replacement.replace("*", best.match);
+        const candidate = path.posix.normalize(
+          path.posix.join(config.directory, config.baseUrl, substituted),
+        );
+        const resolved = resolveFile(candidate, files);
+        if (resolved)
+          return {
+            kind: "internal",
+            path: resolved,
+            provenance: "typescript-resolution",
+          };
       }
+      // TypeScript falls back to package resolution when a catch-all
+      // pattern such as "*" maps nowhere; a specific alias that fails to
+      // resolve is a broken local reference.
+      if (best.prefix === "") break;
+      return {
+        kind: "unresolved",
+        specifier,
+        provenance: "typescript-resolution",
+      };
     }
 
     const packageName = getPackageName(specifier);
@@ -183,7 +185,7 @@ async function loadAliasConfigs(
     try {
       const parsed = ts.parseConfigFileTextToJson(
         configPath,
-        await readFile(file.absolutePath, "utf8"),
+        await readRepositoryText(file.absolutePath, CONFIG_FILE_BYTES),
       );
       if (parsed.error)
         throw new Error(
@@ -231,14 +233,42 @@ function nearestFirst(
   );
 }
 
-function matchAlias(pattern: string, specifier: string): string | undefined {
-  const star = pattern.indexOf("*");
-  if (star < 0) return pattern === specifier ? "" : undefined;
-  const prefix = pattern.slice(0, star);
-  const suffix = pattern.slice(star + 1);
-  return specifier.startsWith(prefix) && specifier.endsWith(suffix)
-    ? specifier.slice(prefix.length, specifier.length - suffix.length)
-    : undefined;
+/**
+ * Mirrors TypeScript's `paths` selection: an exact pattern wins, otherwise
+ * the wildcard pattern with the longest matching prefix.
+ */
+function bestAliasMatch(
+  paths: Readonly<Record<string, readonly string[]>>,
+  specifier: string,
+):
+  | { match: string; prefix: string; replacements: readonly string[] }
+  | undefined {
+  let best:
+    | { match: string; prefix: string; replacements: readonly string[] }
+    | undefined;
+  for (const [pattern, replacements] of Object.entries(paths)) {
+    const star = pattern.indexOf("*");
+    if (star < 0) {
+      if (pattern === specifier)
+        return { match: "", prefix: pattern, replacements };
+      continue;
+    }
+    const prefix = pattern.slice(0, star);
+    const suffix = pattern.slice(star + 1);
+    if (
+      specifier.length < prefix.length + suffix.length ||
+      !specifier.startsWith(prefix) ||
+      !specifier.endsWith(suffix)
+    )
+      continue;
+    if (best && best.prefix.length >= prefix.length) continue;
+    best = {
+      match: specifier.slice(prefix.length, specifier.length - suffix.length),
+      prefix,
+      replacements,
+    };
+  }
+  return best;
 }
 
 function getPackageName(specifier: string): string {

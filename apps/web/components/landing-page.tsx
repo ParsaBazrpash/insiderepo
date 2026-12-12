@@ -28,7 +28,9 @@ const INSTALL_COMMAND =
 export function LandingPage() {
   const router = useRouter();
   const [repository, setRepository] = useState("");
-  const [copied, setCopied] = useState(false);
+  const [copyStatus, setCopyStatus] = useState<"idle" | "copied" | "failed">(
+    "idle",
+  );
 
   const openRepository = () => {
     const value = repository.trim();
@@ -37,9 +39,14 @@ export function LandingPage() {
   };
 
   const copyInstall = async () => {
-    await navigator.clipboard.writeText(INSTALL_COMMAND);
-    setCopied(true);
-    window.setTimeout(() => setCopied(false), 1600);
+    try {
+      await navigator.clipboard.writeText(INSTALL_COMMAND);
+      setCopyStatus("copied");
+    } catch {
+      // Clipboard access is denied in some browsers and insecure contexts.
+      setCopyStatus("failed");
+    }
+    window.setTimeout(() => setCopyStatus("idle"), 2400);
   };
 
   return (
@@ -181,12 +188,12 @@ export function LandingPage() {
                 className="preview-node--green"
                 icon={<Network size={16} />}
                 label="API /users"
-                meta="Verified"
+                meta="Inferred route"
                 x="76%"
                 y="38%"
               />
               <div className="preview-label">
-                Bundled demo · analyzed locally
+                Static illustration of the bundled demo
               </div>
             </div>
             <div className="preview-inspector">
@@ -319,8 +326,15 @@ export function LandingPage() {
             onClick={() => void copyInstall()}
             aria-label="Copy installation command"
           >
-            {copied ? <Check size={16} /> : <Copy size={16} />}
+            {copyStatus === "copied" ? <Check size={16} /> : <Copy size={16} />}
           </button>
+          <span className="sr-only" role="status">
+            {copyStatus === "copied"
+              ? "Installation command copied."
+              : copyStatus === "failed"
+                ? "Copy failed. Select the command text to copy it manually."
+                : ""}
+          </span>
         </div>
         <div className="local-instructions">
           <div>
@@ -335,7 +349,7 @@ export function LandingPage() {
           </div>
           <div>
             <span>3</span>
-            <strong>Explore verified relationships</strong>
+            <strong>Explore relationships and their evidence</strong>
             <code>http://localhost:3000</code>
           </div>
         </div>

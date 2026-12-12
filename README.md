@@ -8,7 +8,7 @@ InsideRepo is an open-source, local-first codebase intelligence platform that tu
 
 ## Quick start
 
-Requirements for source development: Node.js 20.11+ and pnpm 11.
+Requirements for source development: Node.js 22+ and pnpm 11.
 
 ```bash
 pnpm install
@@ -75,7 +75,7 @@ The default command (also `open`) validates or imports the repository, starts th
 - Change impact and call paths describe supported static relationships. They identify potential effects and discoverable paths; they are not runtime traces and do not guarantee runtime behavior.
 - Static calls are resolved for unambiguous local/imported identifier calls and `this.method()` calls. Other call shapes are reported as unsupported. Runtime dispatch, computed properties, reflection, and data flow are not guessed.
 - Related tests are discovered from imports, calls, and `*.test` / `*.spec` / `__tests__` filename conventions. A convention match is inferred and does not prove that the test exercises the selection.
-- Revision comparison requires a local Git working tree. It re-analyzes archived trees and does not check out or execute either revision. Public GitHub downloads and the bundled demo have no Git history to compare.
+- Revision comparison requires a local Git working tree. It reads both revisions from Git object storage, without checkout, filters, or hooks, and re-analyzes them. Symlinks and submodules inside a revision are not materialized. Public GitHub downloads and the bundled demo have no Git history to compare.
 - Diagram export matches the current filtered view. Mermaid and SVG are structural drawings, not pixel copies of the ELK canvas. PNG is a rasterization of that SVG.
 - Next.js App Router/Pages API and conventional Express router calls are supported. Custom framework wrappers may remain unrecognized.
 - Public GitHub import supports repositories whose archive fits the documented safety limits; private repository authentication is not implemented.
@@ -83,6 +83,9 @@ The default command (also `open`) validates or imports the repository, starts th
 - The onboarding guide only lists evidence found in the indexed graph. Hidden files, credentials, and unrecognized data-access wrappers stay absent.
 - Browser source previews are bounded to 200 files and 2.5 MB per response. Large graphs use detail-level caps instead of rendering every node.
 - Only JavaScript and TypeScript are analyzed semantically. Other languages are not claimed as supported.
+- Graph layout (ELK) runs on the browser's main thread. At the 260-node detail cap the page can pause briefly while a layout is computed.
+
+The Milestone 6 audit, with security findings, measured performance, and release blockers, is in [docs/AUDIT.md](docs/AUDIT.md). Benchmarks are in [docs/PERFORMANCE.md](docs/PERFORMANCE.md).
 
 Read [docs/STATIC_ANALYSIS.md](docs/STATIC_ANALYSIS.md), [PRODUCT.md](PRODUCT.md), [ARCHITECTURE.md](ARCHITECTURE.md), and [ROADMAP.md](ROADMAP.md) for the supported analysis surface and delivery plan.
 

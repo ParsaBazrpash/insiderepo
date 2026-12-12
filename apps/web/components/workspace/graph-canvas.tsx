@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
+  applyNodeChanges,
   Background,
   BackgroundVariant,
   Controls,
@@ -12,6 +13,7 @@ import {
   ReactFlow,
   type Edge,
   type Node,
+  type NodeChange,
   type NodeProps,
 } from "@xyflow/react";
 import type { GraphNode } from "@insiderepo/shared";
@@ -64,13 +66,22 @@ export function GraphCanvas({
     Awaited<ReturnType<typeof layoutGraph>>
   >([]);
   const [layoutPending, setLayoutPending] = useState(false);
+  const [layoutError, setLayoutError] = useState<string>();
 
   useEffect(() => {
     let active = true;
     setLayoutPending(true);
+    setLayoutError(undefined);
     void layoutGraph(projection.nodes, projection.edges)
       .then((result) => {
         if (active) setPositioned(result);
+      })
+      .catch((cause: unknown) => {
+        if (!active) return;
+        setPositioned([]);
+        setLayoutError(
+          cause instanceof Error ? cause.message : "Graph layout failed.",
+        );
       })
       .finally(() => {
         if (active) setLayoutPending(false);
@@ -105,7 +116,13 @@ export function GraphCanvas({
       id: node.id,
       type: "architectureNode",
       position: node.position,
+      width: node.width,
+      height: node.height,
       selected: node.id === selectedNodeId,
+      ariaLabel: markLabel(
+        `${node.kind.replaceAll("-", " ")} ${node.name}${projection.cycleNodeIds.has(node.id) ? ", in dependency cycle" : ""}`,
+        projection.nodeMarks.get(node.id),
+      ),
       style: {
         width: node.width,
         height: node.height,
@@ -131,6 +148,15 @@ export function GraphCanvas({
     projection.nodeMarks,
     selectedNodeId,
   ]);
+  // Local copy so drags and measured sizes apply; replaced whenever the
+  // projection or selection produces new nodes.
+  const [renderedNodes, setRenderedNodes] = useState(flowNodes);
+  useEffect(() => setRenderedNodes(flowNodes), [flowNodes]);
+  const onNodesChange = useCallback(
+    (changes: NodeChange<Node<CanvasNodeData>>[]) =>
+      setRenderedNodes((current) => applyNodeChanges(changes, current)),
+    [],
+  );
 
   const flowEdges: Edge[] = useMemo(
     () =>
@@ -168,14 +194,39 @@ export function GraphCanvas({
     else await containerRef.current.requestFullscreen();
   };
 
+  // React Flow nodes are focusable but only report pointer clicks, so Enter
+  // selects the focused node and Space also toggles a directory group.
+  const onKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    if (event.key !== "Enter" && event.key !== " ") return;
+    if (!(event.target instanceof HTMLElement)) return;
+    const element = event.target.closest<HTMLElement>(".react-flow__node");
+    const id = element?.dataset.id;
+    if (!id) return;
+    event.preventDefault();
+    const node = projection.nodes.find((candidate) => candidate.id === id);
+    if (event.key === " " && node?.kind === "directory") onToggleGroup(id);
+    else onSelectNode(id);
+  };
+
   return (
-    <div className="graph-canvas" ref={containerRef} data-testid="graph-canvas">
+    <div
+      className="graph-canvas"
+      ref={containerRef}
+      data-testid="graph-canvas"
+      onKeyDown={onKeyDown}
+    >
       {layoutPending && (
-        <div className="layout-status">
+        <div className="layout-status" role="status">
           <span className="spinner" /> Arranging graph…
         </div>
       )}
-      {flowNodes.length === 0 ? (
+      {layoutError ? (
+        <div className="canvas-empty" role="alert">
+          <CircleAlert size={28} />
+          <strong>The graph could not be arranged</strong>
+          <span>{layoutError}</span>
+        </div>
+      ) : flowNodes.length === 0 && !layoutPending ? (
         <div className="canvas-empty">
           <Network size={28} />
           <strong>No relationships in this view</strong>
@@ -183,7 +234,8 @@ export function GraphCanvas({
         </div>
       ) : (
         <ReactFlow
-          nodes={flowNodes}
+          nodes={renderedNodes}
+          onNodesChange={onNodesChange}
           edges={flowEdges}
           nodeTypes={nodeTypes}
           fitView
@@ -245,7 +297,6 @@ function ArchitectureNode({ data, selected }: NodeProps<Node<CanvasNodeData>>) {
   return (
     <div
       className={`architecture-node ${selected ? "architecture-node--selected" : ""} ${data.cycle ? "architecture-node--cycle" : ""} ${data.mark ? `architecture-node--${data.mark}` : ""}`}
-      aria-label={markLabel(node.name, data.mark)}
     >
       <Handle type="target" position={Position.Left} />
       <span

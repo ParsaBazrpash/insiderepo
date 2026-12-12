@@ -1,4 +1,4 @@
-import { readFile } from "node:fs/promises";
+import { CONFIG_FILE_BYTES, readRepositoryText } from "./safe-read";
 import path from "node:path";
 import type {
   AnalysisDiagnostic,
@@ -27,7 +27,7 @@ export async function detectRepository(
     if (path.posix.basename(file.path) !== "package.json") continue;
     try {
       const parsed = JSON.parse(
-        await readFile(file.absolutePath, "utf8"),
+        await readRepositoryText(file.absolutePath, CONFIG_FILE_BYTES),
       ) as unknown;
       if (!isRecord(parsed))
         throw new Error("Manifest root must be an object.");
@@ -160,7 +160,10 @@ async function readWorkspacePatterns(
   );
   if (!pnpmWorkspace) return [];
   try {
-    const text = await readFile(pnpmWorkspace.absolutePath, "utf8");
+    const text = await readRepositoryText(
+      pnpmWorkspace.absolutePath,
+      CONFIG_FILE_BYTES,
+    );
     return [...text.matchAll(/^\s*-\s*["']?([^"'#\r\n]+)["']?\s*$/gm)]
       .map((match) => match[1]?.trim())
       .filter((value): value is string => Boolean(value));

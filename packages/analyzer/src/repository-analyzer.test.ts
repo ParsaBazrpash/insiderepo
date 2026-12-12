@@ -1,10 +1,34 @@
+import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
 import path from "node:path";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import { analyzeRepository } from "./repository-analyzer";
 
 const fixture = (name: string) =>
   path.resolve(import.meta.dirname, "../../../tests/fixtures", name);
 const moduleId = (file: string) => `module:${file}`;
+const temporaryDirectories: string[] = [];
+
+afterEach(async () => {
+  await Promise.all(
+    temporaryDirectories
+      .splice(0)
+      .map((directory) => rm(directory, { recursive: true, force: true })),
+  );
+});
+
+async function temporaryRepository(
+  files: Record<string, string>,
+): Promise<string> {
+  const root = await mkdtemp(path.join(tmpdir(), "insiderepo-analyzer-"));
+  temporaryDirectories.push(root);
+  for (const [file, contents] of Object.entries(files)) {
+    const destination = path.join(root, ...file.split("/"));
+    await mkdir(path.dirname(destination), { recursive: true });
+    await writeFile(destination, contents, "utf8");
+  }
+  return root;
+}
 
 describe("repository static analysis", () => {
   it("extracts declarations, imports, calls, inheritance, evidence, statistics, and entry points", async () => {
@@ -287,6 +311,135 @@ describe("repository static analysis", () => {
         (node) => node.kind === "function" && node.name === "console",
       ),
     ).toBe(false);
+  });
+
+  it("finds Next.js routes in workspace apps, root routes, and renamed exports as inferred", async () => {
+    const root = await temporaryRepository({
+      "package.json": JSON.stringify({ private: true, workspaces: ["apps/*"] }),
+      "apps/site/package.json": JSON.stringify({
+        name: "site",
+        dependencies: { next: "16.0.0" },
+      }),
+      "apps/site/app/route.ts": "export function GET() {}",
+      "apps/site/app/api/items/route.ts":
+        "const handler = () => null;\nexport { handler as POST };",
+      "apps/site/app/api/legacy/route.ts":
+        'export { GET } from "../../../lib/handlers";',
+      "apps/site/lib/handlers.ts": "export function GET() {}",
+      "apps/site/pages/api/index.ts": "export default function h() {}",
+    });
+    const graph = await analyzeRepository(root);
+    const endpoints = graph.nodes.filter(
+      (node) => node.kind === "api-endpoint",
+    );
+    expect(endpoints.map((node) => node.name).sort()).toEqual([
+      "ANY /api",
+      "GET /",
+      "GET /api/legacy",
+      "POST /api/items",
+    ]);
+    const routeEdges = graph.edges.filter(
+      (edge) => edge.kind === "handles-route",
+    );
+    expect(routeEdges).toHaveLength(4);
+    expect(routeEdges.every((edge) => edge.confidence === "inferred")).toBe(
+      true,
+    );
+    const legacy = endpoints.find((node) => node.name === "GET /api/legacy");
+    const legacyHandler = routeEdges.find(
+      (edge) => edge.target === legacy?.id,
+    )?.source;
+    expect(graph.nodes.find((node) => node.id === legacyHandler)?.path).toBe(
+      "apps/site/lib/handlers.ts",
+    );
+  });
+
+  it("links Express routes to imported handlers instead of inventing calls", async () => {
+    const root = await temporaryRepository({
+      "package.json": JSON.stringify({ dependencies: { express: "5.0.0" } }),
+      "src/handlers.ts": "export function listItems() {}",
+      "src/server.ts": [
+        'import express from "express";',
+        'import { listItems } from "./handlers";',
+        'import { missing } from "./nowhere";',
+        "const app = express();",
+        'app.get("/items", listItems);',
+        'app.post("/items", missing);',
+      ].join("\n"),
+    });
+    const graph = await analyzeRepository(root);
+    const nameOf = (id: string) =>
+      graph.nodes.find((node) => node.id === id)?.name;
+    const routeEdges = graph.edges
+      .filter((edge) => edge.kind === "handles-route")
+      .map((edge) => [nameOf(edge.source), nameOf(edge.target)]);
+    expect(routeEdges).toEqual(
+      expect.arrayContaining([
+        ["listItems", "GET /items"],
+        ["server.ts", "POST /items"],
+      ]),
+    );
+    expect(
+      graph.edges.some(
+        (edge) => edge.kind === "calls" && edge.target.includes("listItems"),
+      ),
+    ).toBe(false);
+    expect(
+      graph.diagnostics.some(
+        (diagnostic) => diagnostic.code === "route-handler-unresolved",
+      ),
+    ).toBe(true);
+  });
+
+  it("falls back to package resolution when a catch-all path alias does not match", async () => {
+    const root = await temporaryRepository({
+      "package.json": JSON.stringify({ dependencies: { zod: "3.0.0" } }),
+      "tsconfig.json": JSON.stringify({
+        compilerOptions: { baseUrl: ".", paths: { "*": ["src/*"] } },
+      }),
+      "src/lib/value.ts": "export const value = 1;",
+      "src/index.ts":
+        'import { z } from "zod";\nimport { value } from "lib/value";\nexport { z, value };',
+    });
+    const graph = await analyzeRepository(root);
+    const imports = graph.edges.filter(
+      (edge) =>
+        edge.kind === "imports" && edge.source === "module:src/index.ts",
+    );
+    expect(
+      imports.find((edge) => edge.target === "module:src/lib/value.ts")
+        ?.confidence,
+    ).toBe("verified");
+    const zod = imports.find(
+      (edge) =>
+        graph.nodes.find((node) => node.id === edge.target)?.kind ===
+        "external-package",
+    );
+    expect(zod?.confidence).not.toBe("unresolved");
+    expect(
+      graph.diagnostics.some(
+        (diagnostic) => diagnostic.code === "module-unresolved",
+      ),
+    ).toBe(false);
+  });
+
+  it("reports source nested beyond the parser's stack instead of failing the analysis", async () => {
+    const depth = 200_000;
+    const root = await temporaryRepository({
+      "src/ok.ts": "export const ok = 1;",
+      "src/deep.ts": `export const deep = ${"[".repeat(depth)}${"]".repeat(depth)};`,
+    });
+    const graph = await analyzeRepository(root);
+    expect(
+      graph.nodes.some(
+        (node) => node.kind === "module" && node.path === "src/ok.ts",
+      ),
+    ).toBe(true);
+    expect(
+      graph.diagnostics.find(
+        (diagnostic) => diagnostic.code === "source-too-complex",
+      )?.path,
+    ).toBe("src/deep.ts");
   });
 
   it("reports observable progress phases", async () => {

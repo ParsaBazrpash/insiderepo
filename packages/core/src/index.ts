@@ -1,4 +1,8 @@
-export { analyzeRepository } from "@insiderepo/analyzer";
+export {
+  analyzeRepository,
+  isWithinRoot,
+  readRepositoryText,
+} from "@insiderepo/analyzer";
 export {
   compareRepositoryRevisions,
   RevisionCompareError,

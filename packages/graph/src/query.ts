@@ -14,6 +14,14 @@ const DEPENDENCY_KINDS = new Set<GraphEdgeKind>([
 
 export type DependencyCycle = { nodeIds: string[]; edgeIds: string[] };
 
+// Graphs are treated as immutable once built, so derived indexes are cached
+// by the identity of their node and edge arrays.
+const indexCache = new WeakMap<
+  readonly GraphEdge[],
+  WeakMap<readonly GraphNode[], GraphIndex>
+>();
+const cycleCache = new WeakMap<readonly GraphEdge[], DependencyCycle[]>();
+
 export class GraphIndex {
   readonly nodesById: ReadonlyMap<string, GraphNode>;
   readonly outgoing: ReadonlyMap<string, readonly GraphEdge[]>;
@@ -23,6 +31,21 @@ export class GraphIndex {
     this.nodesById = new Map(graph.nodes.map((node) => [node.id, node]));
     this.outgoing = buildEdgeIndex(graph.edges, "source");
     this.incoming = buildEdgeIndex(graph.edges, "target");
+  }
+
+  /** Returns a shared index for an immutable graph. */
+  static for(graph: Pick<KnowledgeGraph, "nodes" | "edges">): GraphIndex {
+    let byNodes = indexCache.get(graph.edges);
+    if (!byNodes) {
+      byNodes = new WeakMap();
+      indexCache.set(graph.edges, byNodes);
+    }
+    let index = byNodes.get(graph.nodes);
+    if (!index) {
+      index = new GraphIndex(graph);
+      byNodes.set(graph.nodes, index);
+    }
+    return index;
   }
 
   directDependencies(nodeId: string): readonly GraphNode[] {
@@ -89,6 +112,23 @@ export class GraphIndex {
 export function findDependencyCycles(
   edges: readonly GraphEdge[],
 ): DependencyCycle[] {
+  const cached = cycleCache.get(edges);
+  if (cached) return cloneCycles(cached);
+  const cycles = computeDependencyCycles(edges);
+  cycleCache.set(edges, cycles);
+  return cloneCycles(cycles);
+}
+
+function cloneCycles(cycles: readonly DependencyCycle[]): DependencyCycle[] {
+  return cycles.map((cycle) => ({
+    nodeIds: [...cycle.nodeIds],
+    edgeIds: [...cycle.edgeIds],
+  }));
+}
+
+function computeDependencyCycles(
+  edges: readonly GraphEdge[],
+): DependencyCycle[] {
   const dependencies = edges.filter(isDependencyEdge);
   const adjacency = new Map<string, string[]>();
   for (const edge of dependencies) {
@@ -146,28 +186,31 @@ export function findDependencyCycles(
     }
     components.push(component);
   }
-  return components
-    .filter(
-      (component) =>
-        component.length > 1 ||
-        dependencies.some(
-          (edge) =>
-            edge.source === component[0] && edge.target === component[0],
-        ),
-    )
-    .map((component) => {
-      const componentSet = new Set(component);
-      return {
-        nodeIds: component.sort(),
-        edgeIds: dependencies
-          .filter(
-            (edge) =>
-              componentSet.has(edge.source) && componentSet.has(edge.target),
-          )
-          .map((edge) => edge.id)
-          .sort(),
-      };
-    })
+  const selfLoops = new Set(
+    dependencies
+      .filter((edge) => edge.source === edge.target)
+      .map((edge) => edge.source),
+  );
+  const cyclic = components.filter(
+    (component) =>
+      component.length > 1 ||
+      (component[0] !== undefined && selfLoops.has(component[0])),
+  );
+  const componentOf = new Map<string, number>();
+  cyclic.forEach((component, index) => {
+    for (const nodeId of component) componentOf.set(nodeId, index);
+  });
+  const edgeIds = cyclic.map((): string[] => []);
+  for (const edge of dependencies) {
+    const component = componentOf.get(edge.source);
+    if (component !== undefined && componentOf.get(edge.target) === component)
+      edgeIds[component]?.push(edge.id);
+  }
+  return cyclic
+    .map((component, index) => ({
+      nodeIds: component.sort(),
+      edgeIds: (edgeIds[index] ?? []).sort(),
+    }))
     .sort((a, b) => a.nodeIds.join("\0").localeCompare(b.nodeIds.join("\0")));
 }
 

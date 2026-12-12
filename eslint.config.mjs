@@ -10,6 +10,7 @@ export default tseslint.config(
       "**/coverage/**",
       "**/dist/**",
       "**/node_modules/**",
+      "benchmarks/.dist/**",
     ],
   },
   eslint.configs.recommended,

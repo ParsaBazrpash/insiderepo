@@ -323,6 +323,60 @@ describe("architecture comparison", () => {
     ).toEqual(expect.arrayContaining(["added", "changed"]));
     expect(comparison.limitation).toMatch(/static analysis graphs/);
   });
+
+  it("keeps uniquely named moved declarations and reports ambiguous ones", () => {
+    const fn = (id: string, name: string, line: number) =>
+      node(id, "function", {
+        name,
+        path: "a.ts",
+        source: { file: "a.ts", line, column: 1 },
+      });
+    const base = graph(
+      [fn("fn:a.ts:1", "solo", 1), fn("fn:a.ts:5", "twin", 5)],
+      [edge("fn:a.ts:1", "fn:a.ts:5", "calls")],
+    );
+    const head = graph(
+      [
+        fn("fn:a.ts:3", "solo", 3),
+        fn("fn:a.ts:7", "twin", 7),
+        fn("fn:a.ts:9", "twin", 9),
+      ],
+      [],
+    );
+    const comparison = compareArchitectures(base, head, {
+      baseLabel: "base",
+      headLabel: "head",
+    });
+    expect(comparison.addedSymbols.map((item) => item.id)).toEqual([
+      "fn:a.ts:7",
+      "fn:a.ts:9",
+    ]);
+    expect(comparison.removedSymbols.map((item) => item.id)).toEqual([
+      "fn:a.ts:5",
+    ]);
+  });
+
+  it("diffs dependency targets per symbol and ignores unresolved edges", () => {
+    const nodes = ["a", "b", "c"].map((id) =>
+      node(`module:${id}`, "module", { name: id, path: `${id}.ts` }),
+    );
+    const base = graph(nodes, [edge("module:a", "module:b")]);
+    const head = graph(nodes, [
+      edge("module:a", "module:c"),
+      edge("module:b", "module:c", "imports", { confidence: "unresolved" }),
+    ]);
+    const comparison = compareArchitectures(base, head, {
+      baseLabel: "base",
+      headLabel: "head",
+    });
+    expect(comparison.changedDependencies).toEqual([
+      expect.objectContaining({
+        nodeId: "module:a",
+        addedTargets: [{ nodeId: "module:c", name: "c" }],
+        removedTargets: [{ nodeId: "module:b", name: "b" }],
+      }),
+    ]);
+  });
 });
 
 describe("search and diagram export", () => {
@@ -380,5 +434,24 @@ describe("search and diagram export", () => {
     ]);
     expect(parsed.selectedNodeId).toBe("fn:listUsers");
     expect(edges).toHaveLength(1);
+  });
+
+  it("neutralizes markup and control characters from repository names", () => {
+    const hostile = node("file:x", "file", {
+      name: 'a"]<img src=x onerror=alert(1)>\n`b`',
+      path: "src/\u0001evil<script>.ts",
+    });
+    const input = { title: "<t>", nodes: [hostile], edges: [] };
+    const mermaid = exportMermaid(input);
+    const label = mermaid.split("\n").find((line) => line.includes("img"));
+    expect(label).toBeDefined();
+    for (const character of ["<", ">", "`", "\u0001"])
+      expect(label).not.toContain(character);
+    expect(label?.match(/"/g)).toHaveLength(2);
+    const svg = exportSvg(input);
+    expect(svg).not.toContain("<img");
+    expect(svg).not.toContain("<script");
+    expect(svg).not.toContain("\u0001");
+    expect(svg).toContain("&lt;img");
   });
 });

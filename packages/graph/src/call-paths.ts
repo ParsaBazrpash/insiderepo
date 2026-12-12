@@ -90,7 +90,7 @@ export function exploreStaticCallPaths(
 ): CallPathExploration {
   const maxDepth = clamp(options.maxDepth ?? 8, 1, 24);
   const maxPaths = clamp(options.maxPaths ?? 25, 1, 100);
-  const index = new GraphIndex(graph);
+  const index = GraphIndex.for(graph);
   const unresolved: CallPathStep[] = [];
   const cyclesStopped: CallPathStep[] = [];
   const seenUnresolved = new Set<string>();
@@ -171,7 +171,7 @@ export function exploreStaticCallPaths(
     isEntryPoint: isEntryPoint(graph, rootId),
     paths,
     unresolved,
-    unsupported: unsupportedCalls(graph, covered),
+    unsupported: unsupportedCalls(graph, index, covered),
     cyclesStopped,
     truncated,
     maxDepth,
@@ -226,16 +226,36 @@ function isEntryPoint(
 
 function unsupportedCalls(
   graph: Pick<KnowledgeGraph, "nodes" | "diagnostics">,
+  index: GraphIndex,
   covered: ReadonlySet<string>,
 ): CallPathStep[] {
   const steps: CallPathStep[] = [];
+  const coveredFiles = new Set<string>();
+  for (const id of covered) {
+    const node = index.nodesById.get(id);
+    const file = node?.source?.file ?? node?.path;
+    if (file) coveredFiles.add(file);
+  }
+  const nodesByFile = new Map<string, GraphNode[]>();
+  const addToFile = (file: string | undefined, node: GraphNode) => {
+    if (!file || !coveredFiles.has(file)) return;
+    const list = nodesByFile.get(file) ?? [];
+    list.push(node);
+    nodesByFile.set(file, list);
+  };
+  for (const node of graph.nodes) {
+    addToFile(node.path, node);
+    if (node.source?.file !== node.path) addToFile(node.source?.file, node);
+  }
   for (const diagnostic of graph.diagnostics) {
     if (
       diagnostic.code !== "call-unsupported" &&
       diagnostic.code !== "call-diagnostics-truncated"
     )
       continue;
-    const owner = ownerNode(graph.nodes, diagnostic);
+    const file = diagnostic.source?.file ?? diagnostic.path;
+    if (!file || !coveredFiles.has(file)) continue;
+    const owner = ownerNode(nodesByFile.get(file) ?? [], diagnostic);
     if (!owner || !covered.has(owner)) continue;
     steps.push({
       from: owner,
@@ -253,15 +273,10 @@ function unsupportedCalls(
 }
 
 function ownerNode(
-  nodes: readonly GraphNode[],
+  candidates: readonly GraphNode[],
   diagnostic: AnalysisDiagnostic,
 ): string | undefined {
-  const file = diagnostic.source?.file ?? diagnostic.path;
-  if (!file) return undefined;
   const line = diagnostic.source?.line;
-  const candidates = nodes.filter(
-    (node) => node.path === file || node.source?.file === file,
-  );
   if (line !== undefined) {
     const ranged = candidates
       .filter((node) => {

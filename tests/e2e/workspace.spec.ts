@@ -32,6 +32,35 @@ test("bundled repository is analyzed and explored with real graph data", async (
   }
 });
 
+test("graph nodes can be expanded and selected from the keyboard", async ({
+  page,
+}, testInfo) => {
+  test.skip(testInfo.project.name !== "chromium", "keyboard journey");
+  test.slow();
+  await page.goto("/workspace?demo=1");
+  const src = page.locator('.react-flow__node[data-id="directory:src"]');
+  await expect(src).toBeVisible({ timeout: 30_000 });
+  await expect(page.locator(".react-flow__minimap-node").first()).toBeVisible();
+
+  await src.focus();
+  await page.keyboard.press("Space");
+  const module = page.locator(
+    '.react-flow__node[data-id="module:src/index.ts"]',
+  );
+  await expect(module).toBeVisible();
+  await expect(
+    page.locator('.react-flow__node[data-id="module:src/services/users.ts"]'),
+  ).toHaveCount(0);
+
+  await module.focus();
+  await page.keyboard.press("Enter");
+  const inspector = page.getByLabel("Selected node inspector");
+  await expect(inspector).toBeVisible();
+  await expect(
+    inspector.getByRole("heading", { name: "index.ts" }),
+  ).toBeVisible();
+});
+
 test("graph modes reflect relationships found by analysis", async ({
   page,
 }) => {

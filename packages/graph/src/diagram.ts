@@ -132,14 +132,24 @@ export function exportDiagramJson(input: DiagramExportInput): string {
   )}\n`;
 }
 
+// Names and paths come from the analyzed repository, so anything that could
+// end a Mermaid label or inject markup is neutralized.
 function escapeMermaid(value: string): string {
-  return value.replaceAll(/["[\]|{}()#]/g, " ").replaceAll("\n", " ");
+  return value.replaceAll(/["[\]|{}()#<>`\p{Cc}]/gu, " ");
 }
 
 function escapeXml(value: string): string {
-  return value
+  return [...value]
+    .filter((character) => isXmlCharacter(character.codePointAt(0) ?? 0))
+    .join("")
     .replaceAll("&", "&amp;")
     .replaceAll("<", "&lt;")
     .replaceAll(">", "&gt;")
     .replaceAll('"', "&quot;");
+}
+
+/** XML 1.0 rejects most C0 controls and the U+FFFE/U+FFFF noncharacters. */
+function isXmlCharacter(codePoint: number): boolean {
+  if (codePoint < 0x20) return [0x09, 0x0a, 0x0d].includes(codePoint);
+  return codePoint !== 0xfffe && codePoint !== 0xffff;
 }

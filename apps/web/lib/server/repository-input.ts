@@ -9,12 +9,18 @@ import {
 export { RepositoryInputError } from "@insiderepo/core";
 export type { ResolvedRepository } from "@insiderepo/core";
 
-export async function resolveRepositoryInput(input: {
-  repository?: string;
-  demo?: boolean;
-}): Promise<ResolvedRepository> {
+export async function resolveRepositoryInput(
+  input: {
+    repository?: string;
+    demo?: boolean;
+  },
+  signal?: AbortSignal,
+): Promise<ResolvedRepository> {
   if (!input.demo) {
-    const repository = await resolveCoreRepositoryInput(input.repository ?? "");
+    const repository = await resolveCoreRepositoryInput(
+      input.repository ?? "",
+      signal ? { signal } : {},
+    );
     return repository.source === "local"
       ? ((await cliImportedRepository(repository.root)) ?? repository)
       : repository;

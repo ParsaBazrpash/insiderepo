@@ -13,7 +13,9 @@ test("landing page explains the product and accepts a repository", async ({
   ).toBeVisible();
   await expect(page.getByText("Your code is not a prompt.")).toBeVisible();
   await expect(page.getByText(/Install from source with/)).toBeVisible();
-  await expect(page.getByText(/Bundled demo · analyzed locally/)).toBeVisible();
+  await expect(
+    page.getByText(/Static illustration of the bundled demo/),
+  ).toBeVisible();
 
   const repository = page.getByLabel(
     "Public GitHub URL or absolute local repository path",

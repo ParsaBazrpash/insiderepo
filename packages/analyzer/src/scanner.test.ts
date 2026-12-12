@@ -1,8 +1,9 @@
+import { execFileSync } from "node:child_process";
 import { mkdir, mkdtemp, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { scanRepository } from "./scanner";
+import { prefixIgnorePattern, scanRepository } from "./scanner";
 
 const temporaryDirectories: string[] = [];
 const fixture = (name: string) =>
@@ -98,6 +99,87 @@ describe("scanRepository", () => {
     } finally {
       await rm(outside, { force: true });
     }
+  });
+
+  it.skipIf(process.platform === "win32")(
+    "ignores .gitignore files that are symbolic links or FIFOs instead of blocking",
+    async () => {
+      const directory = await mkdtemp(path.join(tmpdir(), "insiderepo-gi-"));
+      temporaryDirectories.push(directory);
+      await mkdir(path.join(directory, "linked"));
+      await mkdir(path.join(directory, "fifo"));
+      await writeFile(path.join(directory, "linked", "a.ts"), "export {}");
+      await writeFile(path.join(directory, "fifo", "b.ts"), "export {}");
+      await writeFile(path.join(directory, "rules"), "*.ts\n");
+      await symlink(
+        path.join(directory, "rules"),
+        path.join(directory, "linked", ".gitignore"),
+      );
+      execFileSync("mkfifo", [path.join(directory, "fifo", ".gitignore")]);
+
+      const inventory = await scanRepository(directory);
+      expect(inventory.files.map((file) => file.path)).toEqual([
+        "fifo/b.ts",
+        "linked/a.ts",
+        "rules",
+      ]);
+      expect(
+        inventory.diagnostics
+          .filter((diagnostic) => diagnostic.code === "gitignore-unreadable")
+          .map((diagnostic) => diagnostic.path),
+      ).toEqual(["fifo/.gitignore", "linked/.gitignore"]);
+    },
+  );
+
+  it.skipIf(process.platform === "win32")(
+    "skips followed symbolic links whose target is not a regular file",
+    async () => {
+      const directory = await mkdtemp(path.join(tmpdir(), "insiderepo-fifo-"));
+      temporaryDirectories.push(directory);
+      execFileSync("mkfifo", [path.join(directory, "pipe")]);
+      await symlink(
+        path.join(directory, "pipe"),
+        path.join(directory, "pipe.ts"),
+      );
+      const inventory = await scanRepository(directory, {
+        followSymbolicLinks: true,
+      });
+      expect(inventory.files).toHaveLength(0);
+    },
+  );
+
+  it("stops when the directory limit is exceeded", async () => {
+    const directory = await mkdtemp(path.join(tmpdir(), "insiderepo-dirs-"));
+    temporaryDirectories.push(directory);
+    await mkdir(path.join(directory, "a", "b", "c"), { recursive: true });
+    await expect(
+      scanRepository(directory, { limits: { maxDirectories: 3 } }),
+    ).rejects.toMatchObject({ code: "directory-count-limit" });
+    await expect(
+      scanRepository(directory, { limits: { maxDirectories: 4 } }),
+    ).resolves.toMatchObject({ directories: [".", "a", "a/b", "a/b/c"] });
+  });
+
+  it("treats a nested trailing-slash pattern as unanchored", async () => {
+    const directory = await mkdtemp(path.join(tmpdir(), "insiderepo-slash-"));
+    temporaryDirectories.push(directory);
+    await mkdir(path.join(directory, "pkg", "src", "cache"), {
+      recursive: true,
+    });
+    await writeFile(path.join(directory, "pkg", ".gitignore"), "cache/\n");
+    await writeFile(path.join(directory, "pkg", "src", "keep.ts"), "export {}");
+    await writeFile(
+      path.join(directory, "pkg", "src", "cache", "drop.ts"),
+      "export {}",
+    );
+    const inventory = await scanRepository(directory);
+    expect(inventory.files.map((file) => file.path)).toEqual([
+      "pkg/src/keep.ts",
+    ]);
+    expect(prefixIgnorePattern("cache/", "pkg")).toBe("pkg/**/cache/");
+    expect(prefixIgnorePattern("/cache/", "pkg")).toBe("pkg/cache/");
+    expect(prefixIgnorePattern("src/cache/", "pkg")).toBe("pkg/src/cache/");
+    expect(prefixIgnorePattern("!keep.ts", "pkg")).toBe("!pkg/**/keep.ts");
   });
 
   it("supports cancellation before filesystem traversal", async () => {

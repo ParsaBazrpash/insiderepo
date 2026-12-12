@@ -1,6 +1,11 @@
-import { readFile } from "node:fs/promises";
+import { realpath } from "node:fs/promises";
 import path from "node:path";
-import { analyzeRepository, type AnalysisProgress } from "@insiderepo/core";
+import {
+  analyzeRepository,
+  isWithinRoot,
+  readRepositoryText,
+  type AnalysisProgress,
+} from "@insiderepo/core";
 import type { KnowledgeGraph } from "@insiderepo/shared";
 import {
   RepositoryInputError,
@@ -79,7 +84,7 @@ async function runAnalysis(
   send: (message: StreamMessage) => void,
   signal: AbortSignal,
 ) {
-  const repository = await resolveRepositoryInput(input);
+  const repository = await resolveRepositoryInput(input, signal);
   try {
     const graph = await analyzeRepository(repository.root, {
       exclusions: input.exclusions,
@@ -105,10 +110,11 @@ async function runAnalysis(
   }
 }
 
-async function readGraphSources(root: string, graph: KnowledgeGraph) {
+async function readGraphSources(rootInput: string, graph: KnowledgeGraph) {
   const sources: Record<string, string> = {};
   let totalBytes = 0;
   let limitReached = false;
+  const root = await realpath(rootInput);
   const files = graph.nodes
     .filter(
       (node) =>
@@ -121,10 +127,12 @@ async function readGraphSources(root: string, graph: KnowledgeGraph) {
       break;
     }
     const absolute = path.resolve(root, file.path);
-    const relative = path.relative(root, absolute);
-    if (relative.startsWith("..") || path.isAbsolute(relative)) continue;
+    if (!isWithinRoot(root, absolute)) continue;
     try {
-      const content = await readFile(absolute, "utf8");
+      // Re-check containment after resolving links: the tree can change
+      // between analysis and preview.
+      if (!isWithinRoot(root, await realpath(absolute))) continue;
+      const content = await readRepositoryText(absolute, 1_500_000);
       const clipped = content.slice(0, 160_000);
       const size = Buffer.byteLength(clipped);
       if (totalBytes + size > 2_500_000) {

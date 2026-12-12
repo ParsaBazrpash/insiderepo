@@ -1,0 +1,101 @@
+{
+  "environment": {
+    "node": "v23.11.0",
+    "platform": "darwin 25.3.0 arm64",
+    "cpu": "Apple M4",
+    "cpus": 10,
+    "memoryGb": 16,
+    "runsPerCase": 1,
+    "statistic": "median per metric across runs, each run in a fresh Node process"
+  },
+  "results": [
+    {
+      "name": "synthetic-medium",
+      "root": "/var/folders/mf/fqbywptd3msbz1wrtsl41hpm0000gn/T/insiderepo-bench/medium",
+      "sourceFiles": 1352,
+      "lines": 52944,
+      "nodes": 15100,
+      "edges": 33894,
+      "cycles": 1,
+      "graphJsonBytes": 16909402,
+      "timingsMs": {
+        "analysisTotal": 459.5,
+        "phase.scanning": 98,
+        "phase.detecting": 5.7,
+        "phase.parsing": 324.6,
+        "phase.resolving": 20.3,
+        "phase.building": 0.8,
+        "graphIndex": 13.9,
+        "dependencyCycles": 64.9,
+        "searchIndexBuild": 2.7,
+        "searchQueryMean": 1.8,
+        "searchQueryMax": 12.6,
+        "projection.architecture": 52.9,
+        "projection.files": 29.3,
+        "projection.modules": 55.3,
+        "projection.functions": 60.2,
+        "projection.api": 54.2,
+        "projection.cycles": 55.2,
+        "projection.impact": 118.1,
+        "projection.paths": 315.7,
+        "projectionQueryFiles": 44.6,
+        "changeImpact": 44.7,
+        "callPaths": 258.8,
+        "onboardingGuide": 418.1,
+        "compareArchitectures": 2841.6,
+        "serializeGraph": 29.2
+      },
+      "memoryMb": {
+        "heapUsedAfterAnalysis": 61.5,
+        "rssAfterAnalysis": 181.8,
+        "maxRss": 276.6
+      },
+      "note": "1355 generated files, 1.3 MB",
+      "runs": 1
+    },
+    {
+      "name": "real-insiderepo",
+      "root": "/Users/prsa/Documents/GitHub/insiderepo",
+      "sourceFiles": 100,
+      "lines": 13465,
+      "nodes": 1539,
+      "edges": 2523,
+      "cycles": 2,
+      "graphJsonBytes": 2025071,
+      "timingsMs": {
+        "analysisTotal": 171.5,
+        "phase.scanning": 40.3,
+        "phase.detecting": 6.9,
+        "phase.parsing": 108.7,
+        "phase.resolving": 4.2,
+        "phase.building": 1,
+        "graphIndex": 1.2,
+        "dependencyCycles": 0.8,
+        "searchIndexBuild": 0.5,
+        "searchQueryMean": 0.1,
+        "searchQueryMax": 0.3,
+        "projection.architecture": 0.9,
+        "projection.files": 1.5,
+        "projection.modules": 0.8,
+        "projection.functions": 1.3,
+        "projection.api": 0.4,
+        "projection.cycles": 0.6,
+        "projection.impact": 2.5,
+        "projection.paths": 30.7,
+        "projectionQueryFiles": 0.6,
+        "changeImpact": 1.4,
+        "callPaths": 28.3,
+        "onboardingGuide": 3.2,
+        "compareArchitectures": 40.6,
+        "serializeGraph": 4.3
+      },
+      "memoryMb": {
+        "heapUsedAfterAnalysis": 43.9,
+        "rssAfterAnalysis": 150.9,
+        "maxRss": 170.5
+      },
+      "note": "this repository (default exclusions skip node_modules, .next, dist)",
+      "runs": 1
+    }
+  ]
+}

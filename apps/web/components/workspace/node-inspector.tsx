@@ -48,7 +48,34 @@ export function NodeInspector({
   onImpactDepth: (depth: number) => void;
   onCallDepth: (depth: number) => void;
 }) {
-  const index = useMemo(() => new GraphIndex(graph), [graph]);
+  const index = useMemo(() => GraphIndex.for(graph), [graph]);
+  const relationshipNodeId =
+    selectedNode?.kind === "file" &&
+    selectedNode.path &&
+    index.nodesById.has(`module:${selectedNode.path}`)
+      ? `module:${selectedNode.path}`
+      : selectedNode?.id;
+  const impact = useMemo(
+    () =>
+      relationshipNodeId
+        ? inspectChangeImpact(graph, relationshipNodeId, {
+            maxDepth: impactDepth,
+            maxResults: 50,
+          })
+        : undefined,
+    [graph, relationshipNodeId, impactDepth],
+  );
+  const selectedId = selectedNode?.id;
+  const calls = useMemo(
+    () =>
+      selectedId
+        ? exploreStaticCallPaths(graph, selectedId, {
+            maxDepth: callDepth,
+            maxPaths: 8,
+          })
+        : undefined,
+    [graph, selectedId, callDepth],
+  );
   if (!selectedNode && !selectedEdge)
     return (
       <aside className="node-inspector node-inspector--empty">
@@ -70,13 +97,8 @@ export function NodeInspector({
       />
     );
 
-  const node = selectedNode!;
-  const relationshipNodeId =
-    node.kind === "file" &&
-    node.path &&
-    index.nodesById.has(`module:${node.path}`)
-      ? `module:${node.path}`
-      : node.id;
+  if (!selectedNode || !relationshipNodeId || !impact || !calls) return null;
+  const node = selectedNode;
   const dependencies = index.directDependencies(relationshipNodeId);
   const dependents = index.reverseDependencies(relationshipNodeId);
   const symbols = node.path
@@ -88,15 +110,10 @@ export function NodeInspector({
           ),
       )
     : [];
-  const impact = inspectChangeImpact(graph, relationshipNodeId, {
-    maxDepth: impactDepth,
-    maxResults: 50,
-  });
-  const calls = exploreStaticCallPaths(graph, node.id, {
-    maxDepth: callDepth,
-    maxPaths: 8,
-  });
-  const sourcePath = node.path ?? node.source?.file;
+  // Directories have no source, and an API endpoint's `path` is its route.
+  const sourcePath =
+    node.source?.file ??
+    (node.kind === "file" || node.kind === "module" ? node.path : undefined);
   const source = sourcePath ? sources[sourcePath] : undefined;
 
   return (
@@ -109,7 +126,7 @@ export function NodeInspector({
           </span>
           <div>
             <h2>{node.name}</h2>
-            <p>{sourcePath ?? "Repository-level entity"}</p>
+            <p>{node.path ?? sourcePath ?? "Repository-level entity"}</p>
           </div>
         </div>
         <div className="inspector-pills">
@@ -151,8 +168,8 @@ export function NodeInspector({
               />
             ) : (
               <div className="inspector-empty">
-                <CircleAlert size={15} /> Source preview was omitted by the
-                response size limit.
+                <CircleAlert size={15} /> No preview for this file. Previews
+                cover up to 200 analyzed source files and 2.5 MB per analysis.
               </div>
             )}
           </section>
@@ -264,14 +281,11 @@ export function NodeInspector({
             calls.unsupported.length === 0 && (
               <p>No supported static calls start at this selection.</p>
             )}
-          {calls.paths.slice(0, 6).map((path, index) => (
+          {calls.paths.slice(0, 6).map((path, pathIndex) => (
             <p key={path.id}>
-              Path {index + 1} · {path.confidence} ·{" "}
+              Path {pathIndex + 1} · {path.confidence} ·{" "}
               {path.nodeIds
-                .map(
-                  (id) =>
-                    graph.nodes.find((item) => item.id === id)?.name ?? id,
-                )
+                .map((id) => index.nodesById.get(id)?.name ?? id)
                 .join(" → ")}
             </p>
           ))}
@@ -371,7 +385,7 @@ function EdgeInspector({
   edge: GraphEdge;
   onNavigate: (id: string) => void;
 }) {
-  const nodes = new Map(graph.nodes.map((node) => [node.id, node]));
+  const nodes = GraphIndex.for(graph).nodesById;
   const sourceNode = nodes.get(edge.source);
   const targetNode = nodes.get(edge.target);
   const evidence = edge.evidence[0];

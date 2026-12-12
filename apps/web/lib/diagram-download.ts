@@ -5,7 +5,13 @@ export function downloadText(filename: string, content: string, type: string) {
   anchor.href = url;
   anchor.download = filename;
   anchor.click();
-  URL.revokeObjectURL(url);
+  revokeLater(url);
+}
+
+// Revoking synchronously after click() can cancel the download in some
+// browsers before it starts reading the blob.
+function revokeLater(url: string) {
+  window.setTimeout(() => URL.revokeObjectURL(url), 30_000);
 }
 
 export function downloadPng(filename: string, svg: string): Promise<void> {
@@ -41,7 +47,7 @@ export function downloadPng(filename: string, svg: string): Promise<void> {
         anchor.href = pngUrl;
         anchor.download = filename;
         anchor.click();
-        URL.revokeObjectURL(pngUrl);
+        revokeLater(pngUrl);
         resolve();
       }, "image/png");
     };

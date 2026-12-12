@@ -100,7 +100,7 @@ export function inspectChangeImpact(
 ): ChangeImpactReport {
   const maxDepth = clamp(options.maxDepth ?? 12, 1, 24);
   const maxResults = options.maxResults ?? 1_000;
-  const index = new GraphIndex(graph);
+  const index = GraphIndex.for(graph);
   const empty: ChangeImpactReport = {
     root: nodeId,
     direct: [],

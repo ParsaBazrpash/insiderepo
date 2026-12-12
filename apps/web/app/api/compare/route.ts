@@ -34,11 +34,23 @@ export async function POST(request: Request): Promise<Response> {
       { message: "Choose a local repository and two Git revisions." },
       { status: 400 },
     );
+  // Reject remote input before resolving it so a GitHub URL is never
+  // downloaded only to be refused.
+  if (/^[a-z][a-z0-9+.-]*:\/\//i.test(input.repository.trim()))
+    return Response.json(
+      {
+        message:
+          "Architecture comparison requires a local Git working tree. Downloaded snapshots do not include Git history.",
+      },
+      { status: 400 },
+    );
   try {
-    const repository = await resolveRepositoryInput({
-      repository: input.repository,
-    });
-    if (repository.source !== "local")
+    const repository = await resolveRepositoryInput(
+      { repository: input.repository },
+      request.signal,
+    );
+    if (repository.source !== "local") {
+      await repository.cleanup?.();
       return Response.json(
         {
           message:
@@ -46,6 +58,7 @@ export async function POST(request: Request): Promise<Response> {
         },
         { status: 400 },
       );
+    }
     const comparison = await compareRepositoryRevisions(
       repository.root,
       input.base,
