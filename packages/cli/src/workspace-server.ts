@@ -9,45 +9,101 @@ import {
   installCancellation,
   printStatistics,
   resolveRepository,
+  type CommandContext,
   type RepositoryOptions,
 } from "./workflow";
 
 export type OpenCommandOptions = RepositoryOptions & {
   port: number;
   open: boolean;
+  /** When false, an occupied default port falls back to the next free one. */
+  strictPort?: boolean;
 };
+
+export const PORT_FALLBACK_ATTEMPTS = 20;
 
 export async function runOpenCommand(
   repositoryInput: string,
   options: OpenCommandOptions,
+  context: CommandContext,
 ): Promise<void> {
   const controller = new AbortController();
   const removeCancellation = installCancellation(controller);
+  const signal = context.signal
+    ? AbortSignal.any([context.signal, controller.signal])
+    : controller.signal;
+  const reporter = context.reporter;
   let repository: ResolvedRepository | undefined;
   let server: LocalServer | undefined;
   try {
-    repository = await resolveRepository(
-      repositoryInput,
-      { ...options, progress: true },
-      controller.signal,
-    );
-    server = await startLocalServer(options.port, controller.signal);
-    process.stderr.write(`InsideRepo is running at ${server.origin}\n`);
-    const graph = await analyzeResolvedRepository(
-      repository,
-      { ...options, progress: true },
-      controller.signal,
-    );
-    if (options.stats) printStatistics(graph.statistics);
+    repository = await resolveRepository(repositoryInput, options, {
+      ...context,
+      signal,
+    });
+    const port = await selectPort(options.port, options.strictPort ?? true);
+    if (port !== options.port)
+      reporter?.message(`Port ${options.port} is in use; using ${port}.`);
+    server = await startLocalServer(port, {
+      signal,
+      ...(repository.source === "github"
+        ? {
+            importedRepository: {
+              root: repository.root,
+              displayName: repository.displayName,
+            },
+          }
+        : {}),
+    });
+    reporter?.message(`InsideRepo is running at ${server.origin}`);
+    const graph = await analyzeResolvedRepository(repository, options, {
+      reporter,
+      signal,
+    });
+    reporter?.finish();
+    if (options.stats) printStatistics(graph.statistics, context.stderr);
     const url = workspaceUrl(server.origin, repository.root, options.exclude);
-    process.stderr.write(`Workspace: ${url}\n`);
-    if (options.open) await openBrowser(url);
-    await waitUntilStopped(server.process, controller.signal);
+    context.stderr.write(`Workspace: ${url}\n`);
+    if (options.open) {
+      try {
+        await openBrowser(url);
+      } catch (error) {
+        context.stderr.write(
+          `Could not open a browser (${errorMessage(error)}). Open the workspace URL manually.\n`,
+        );
+      }
+    }
+    context.stderr.write("Press Ctrl+C to stop.\n");
+    await waitUntilStopped(server.process, signal);
+    context.stderr.write("Stopping InsideRepo…\n");
   } finally {
+    reporter?.finish();
     removeCancellation();
     await server?.close();
     await repository?.cleanup?.();
   }
+}
+
+export async function selectPort(
+  preferred: number,
+  strict: boolean,
+): Promise<number> {
+  const attempts = strict ? 1 : PORT_FALLBACK_ATTEMPTS;
+  let lastError: unknown;
+  for (let offset = 0; offset < attempts; offset += 1) {
+    const port = preferred + offset;
+    if (port > 65_535) break;
+    try {
+      await assertPortAvailable(port);
+      return port;
+    } catch (error) {
+      if (!(error instanceof PortInUseError)) throw error;
+      lastError = error;
+    }
+  }
+  if (strict) throw lastError;
+  throw new Error(
+    `Ports ${preferred}–${Math.min(preferred + attempts - 1, 65_535)} are in use. Choose another with --port.`,
+  );
 }
 
 export type LocalServer = {
@@ -58,8 +114,12 @@ export type LocalServer = {
 
 export async function startLocalServer(
   port: number,
-  signal?: AbortSignal,
+  options: {
+    signal?: AbortSignal;
+    importedRepository?: { root: string; displayName: string };
+  } = {},
 ): Promise<LocalServer> {
+  const { signal } = options;
   await assertPortAvailable(port);
   const serverPath = await findWebServer();
   const child = spawn(process.execPath, [serverPath], {
@@ -69,10 +129,14 @@ export async function startLocalServer(
       HOSTNAME: "127.0.0.1",
       PORT: String(port),
       NODE_ENV: "production",
+      NEXT_TELEMETRY_DISABLED: "1",
       INSIDEREPO_DEMO_REPOSITORY: path.resolve(
         path.dirname(serverPath),
         "../../../demo",
       ),
+      INSIDEREPO_IMPORTED_REPOSITORY: options.importedRepository
+        ? JSON.stringify(options.importedRepository)
+        : "",
     },
     stdio: ["ignore", "pipe", "pipe"],
     windowsHide: true,
@@ -114,7 +178,8 @@ export function workspaceUrl(
 ): string {
   const url = new URL("/workspace", origin);
   url.searchParams.set("repository", repositoryRoot);
-  for (const exclusion of exclusions) url.searchParams.append("exclude", exclusion);
+  for (const exclusion of exclusions)
+    url.searchParams.append("exclude", exclusion);
   return url.toString();
 }
 
@@ -171,16 +236,19 @@ async function findWebServer(): Promise<string> {
   );
 }
 
+export class PortInUseError extends Error {
+  constructor(readonly port: number) {
+    super(`Port ${port} is already in use. Choose another with --port.`);
+    this.name = "PortInUseError";
+  }
+}
+
 async function assertPortAvailable(port: number): Promise<void> {
   await new Promise<void>((resolve, reject) => {
     const probe = createServer();
     probe.unref();
     probe.once("error", (error: NodeJS.ErrnoException) => {
-      reject(
-        error.code === "EADDRINUSE"
-          ? new Error(`Port ${port} is already in use.`)
-          : error,
-      );
+      reject(error.code === "EADDRINUSE" ? new PortInUseError(port) : error);
     });
     probe.listen(port, "127.0.0.1", () => probe.close(() => resolve()));
   });

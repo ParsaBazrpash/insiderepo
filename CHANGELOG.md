@@ -33,6 +33,22 @@ All notable changes follow [Keep a Changelog](https://keepachangelog.com/en/1.1.
 - Indexed search across files, directories, symbols, modules, and API endpoints, with keyboard result navigation and graph focus.
 - Mermaid, SVG, PNG, and JSON export of the current filtered diagram selection.
 - Call diagnostics for unresolved imported or ambiguous callees and for call shapes the analyzer does not expand. Analysis version is `0.3.0`.
+- CLI terminal progress that redraws one throttled status line on terminals and prints one line per phase when redirected; default-port fallback; help examples; and a browser-launch failure that warns instead of stopping the server.
+- Interactive GitHub imports are labeled `github.com/owner/repository@revision` in the workspace.
+- `pnpm package:test` now drives the installed tarball through invalid input, an occupied port, a real workspace launch, the loopback request guard, and SIGINT shutdown.
+
+### Fixed
+
+- The installed `insiderepo` command did nothing when invoked through npm's `.bin` symlink.
+- The packaged workspace server crashed on startup because pnpm's symlinked dependencies were flattened incorrectly. The tarball now ships a flat `node_modules` and omits platform-specific `sharp` binaries.
+- The CLI's default GitHub import timeout was 30 milliseconds instead of 30 seconds.
+- A Ctrl+C during a GitHub import exited with code 1 instead of 130.
+- The landing-page accessibility scan was flaky because it could measure a theme color transition mid-flight. The scan now emulates reduced motion.
+
+### Security
+
+- Local analysis and comparison APIs now require a loopback `Host` and an exactly matching `Origin`, reject cross-site fetch metadata, and ignore `X-Forwarded-Host`. This closes a DNS-rebinding path that could read local repositories.
+- `pnpm dev` and `pnpm --filter @insiderepo/web start` bind to `127.0.0.1` instead of all interfaces.
 
 ### Known limitations
 

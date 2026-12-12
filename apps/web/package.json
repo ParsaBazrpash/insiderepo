@@ -4,9 +4,10 @@
   "private": true,
   "scripts": {
     "build": "next build --webpack",
-    "dev": "next dev",
+    "dev": "next dev --hostname 127.0.0.1",
     "lint": "eslint .",
-    "start": "next start",
+    "start": "next start --hostname 127.0.0.1",
+    "test": "vitest run lib",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

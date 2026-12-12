@@ -3,12 +3,11 @@ import path from "node:path";
 import {
   analyzeRepository,
   resolveRepositoryInput,
-  type AnalysisProgress,
-  type RepositoryImportProgress,
   type ResolvedRepository,
 } from "@insiderepo/core";
 import { serializeGraph } from "@insiderepo/graph";
 import type { KnowledgeGraph, RepositoryStatistics } from "@insiderepo/shared";
+import type { ProgressReporter } from "./progress";
 
 export type RepositoryOptions = {
   exclude?: string[];
@@ -22,33 +21,46 @@ export type AnalysisCommandOptions = RepositoryOptions & {
   progress?: boolean;
 };
 
+export type CommandContext = {
+  stdout: { write: (text: string) => unknown };
+  stderr: { write: (text: string) => unknown };
+  reporter?: ProgressReporter;
+  signal?: AbortSignal;
+  fetch?: typeof globalThis.fetch;
+};
+
 export async function runAnalysisCommand(
   repositoryInput: string,
   options: AnalysisCommandOptions,
+  context: CommandContext,
 ): Promise<void> {
   const controller = new AbortController();
   const removeCancellation = installCancellation(controller);
+  const signal = context.signal
+    ? AbortSignal.any([context.signal, controller.signal])
+    : controller.signal;
+  const reporter = options.progress ? context.reporter : undefined;
   let repository: ResolvedRepository | undefined;
   try {
-    repository = await resolveRepository(
-      repositoryInput,
-      options,
-      controller.signal,
-    );
-    const graph = await analyzeResolvedRepository(
-      repository,
-      options,
-      controller.signal,
-    );
+    repository = await resolveRepository(repositoryInput, options, {
+      ...context,
+      reporter,
+      signal,
+    });
+    const graph = await analyzeResolvedRepository(repository, options, {
+      ...context,
+      reporter,
+      signal,
+    });
     const serialized = `${serializeGraph(graph)}\n`;
-    if (options.output)
-      await writeFile(path.resolve(options.output), serialized, {
-        encoding: "utf8",
-        flag: "w",
-      });
-    else process.stdout.write(serialized);
-    if (options.stats) printStatistics(graph.statistics);
+    if (options.output) {
+      const destination = path.resolve(options.output);
+      await writeFile(destination, serialized, { encoding: "utf8", flag: "w" });
+      reporter?.message(`Graph written to ${destination}`);
+    } else context.stdout.write(serialized);
+    if (options.stats) printStatistics(graph.statistics, context.stderr);
   } finally {
+    reporter?.finish();
     removeCancellation();
     await repository?.cleanup?.();
   }
@@ -56,26 +68,27 @@ export async function runAnalysisCommand(
 
 export async function resolveRepository(
   repositoryInput: string,
-  options: RepositoryOptions & { progress?: boolean },
-  signal: AbortSignal,
+  options: RepositoryOptions,
+  context: Pick<CommandContext, "reporter" | "signal" | "fetch">,
 ): Promise<ResolvedRepository> {
   return resolveRepositoryInput(repositoryInput, {
     ...(options.ref ? { revision: options.ref } : {}),
     ...(options.timeout ? { timeoutMs: options.timeout } : {}),
-    signal,
-    onProgress: options.progress ? printImportProgress : undefined,
+    ...(context.signal ? { signal: context.signal } : {}),
+    ...(context.fetch ? { fetch: context.fetch } : {}),
+    onProgress: context.reporter?.import,
   });
 }
 
 export async function analyzeResolvedRepository(
   repository: ResolvedRepository,
-  options: RepositoryOptions & { progress?: boolean },
-  signal: AbortSignal,
+  options: RepositoryOptions,
+  context: Pick<CommandContext, "reporter" | "signal">,
 ): Promise<KnowledgeGraph> {
   const graph = await analyzeRepository(repository.root, {
     exclusions: options.exclude ?? [],
-    signal,
-    onProgress: options.progress ? printAnalysisProgress : undefined,
+    ...(context.signal ? { signal: context.signal } : {}),
+    onProgress: context.reporter?.analysis,
   });
   return {
     ...graph,
@@ -83,7 +96,10 @@ export async function analyzeResolvedRepository(
   };
 }
 
-export function printStatistics(statistics: RepositoryStatistics): void {
+export function printStatistics(
+  statistics: RepositoryStatistics,
+  stream: { write: (text: string) => unknown },
+): void {
   const lines = [
     "Analysis statistics",
     `  Files discovered: ${statistics.discoveredFiles.toLocaleString()}`,
@@ -95,9 +111,13 @@ export function printStatistics(statistics: RepositoryStatistics): void {
     `  Dependencies:     ${statistics.moduleDependencies.toLocaleString()}`,
     `  Unresolved refs:  ${statistics.unresolvedReferences.toLocaleString()}`,
   ];
-  process.stderr.write(`${lines.join("\n")}\n`);
+  stream.write(`${lines.join("\n")}\n`);
 }
 
+/**
+ * The first SIGINT/SIGTERM aborts work so temporary imports and the local
+ * server are cleaned up; a second signal falls through to Node's default exit.
+ */
 export function installCancellation(controller: AbortController): () => void {
   const cancel = () => {
     if (!controller.signal.aborted)
@@ -109,19 +129,4 @@ export function installCancellation(controller: AbortController): () => void {
     process.off("SIGINT", cancel);
     process.off("SIGTERM", cancel);
   };
-}
-
-function printImportProgress(progress: RepositoryImportProgress) {
-  const total = progress.total === undefined ? "" : `/${progress.total}`;
-  process.stderr.write(
-    `import:${progress.phase} ${progress.completed}${total}\n`,
-  );
-}
-
-function printAnalysisProgress(progress: AnalysisProgress) {
-  const total = progress.total === undefined ? "" : `/${progress.total}`;
-  const currentPath = progress.currentPath ? ` ${progress.currentPath}` : "";
-  process.stderr.write(
-    `analysis:${progress.phase} ${progress.completed}${total}${currentPath}\n`,
-  );
 }

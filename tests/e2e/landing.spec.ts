@@ -25,6 +25,8 @@ test("landing page explains the product and accepts a repository", async ({
   );
 
   if (testInfo.project.name === "chromium") {
+    // Axe must measure settled colors, not a theme color transition mid-flight.
+    await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto("/");
     const results = await new AxeBuilder({ page })
       .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])

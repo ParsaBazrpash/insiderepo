@@ -35,10 +35,16 @@ Updated: 2026-12-11
 - [x] Add the loopback CLI launch lifecycle with progress, port/browser/exclusion/statistics controls, clean signal handling, and explicit analyze/export commands.
 - [x] Share safe local/GitHub repository resolution across CLI and web with revision selection, metadata, timeouts, size limits, cancellation, temporary cleanup, and archive-host/path/link defenses.
 - [x] Configure the self-contained npm tarball, standalone UI assets, version/help metadata, and a local pack/install/analyze verification workflow without publishing.
+- [x] Harden Milestone 5: fix symlinked-bin startup, the packaged server's dependency layout, and the default import timeout; add loopback `Host`/`Origin` request guarding against DNS rebinding, loopback-only dev server, terminal progress, default-port fallback, GitHub labels in the workspace, and installed-package launch/shutdown verification.
+
+## Awaiting product-owner approval
+
+- [ ] Publish `insiderepo` to npm. The tarball is verified locally with `pnpm package:test`; do not publish without approval.
 
 ## Next — distribution and workflows
 
-- [ ] Add analysis-version/content-fingerprint caching with explicit invalidation.
+- [ ] Add analysis-version/content-fingerprint caching with explicit invalidation, so `insiderepo open` does not analyze twice (once in the CLI, once in the workspace server).
+- [ ] Verify the packed CLI on Windows. macOS is verified locally and Linux runs `pnpm package:test` in CI; Windows needs a CI job plus a Ctrl+C shutdown check, because Node's Windows `SIGINT` emulation terminates the process instead of signaling it.
 - [ ] Add optional persistent import caching with explicit invalidation.
 - [ ] Add URL-addressable selection and filter state.
 

@@ -13,7 +13,12 @@ export async function resolveRepositoryInput(input: {
   repository?: string;
   demo?: boolean;
 }): Promise<ResolvedRepository> {
-  if (!input.demo) return resolveCoreRepositoryInput(input.repository ?? "");
+  if (!input.demo) {
+    const repository = await resolveCoreRepositoryInput(input.repository ?? "");
+    return repository.source === "local"
+      ? ((await cliImportedRepository(repository.root)) ?? repository)
+      : repository;
+  }
 
   const configuredDemo = process.env.INSIDEREPO_DEMO_REPOSITORY;
   const root = configuredDemo
@@ -29,6 +34,39 @@ export async function resolveRepositoryInput(input: {
     displayName: "InsideRepo showcase · bundled demo",
     source: "demo",
   };
+}
+
+/**
+ * The CLI downloads GitHub imports before starting this server and passes the
+ * snapshot through the process environment, so request input cannot forge it.
+ * The CLI owns the snapshot lifetime; this server never deletes it.
+ */
+async function cliImportedRepository(
+  root: string,
+): Promise<ResolvedRepository | undefined> {
+  const configured = process.env.INSIDEREPO_IMPORTED_REPOSITORY;
+  if (!configured) return undefined;
+  let value: unknown;
+  try {
+    value = JSON.parse(configured);
+  } catch {
+    return undefined;
+  }
+  if (
+    typeof value !== "object" ||
+    value === null ||
+    !("root" in value) ||
+    !("displayName" in value) ||
+    typeof value.root !== "string" ||
+    typeof value.displayName !== "string"
+  )
+    return undefined;
+  try {
+    if ((await realpath(value.root)) !== root) return undefined;
+  } catch {
+    return undefined;
+  }
+  return { root, displayName: value.displayName, source: "github" };
 }
 
 async function findWorkspaceRoot(start: string): Promise<string> {

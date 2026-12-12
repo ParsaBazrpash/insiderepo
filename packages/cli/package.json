@@ -35,7 +35,7 @@
     "build:cli": "tsup && node scripts/package-web.mjs",
     "lint": "eslint .",
     "prepack": "pnpm run build",
-    "smoke": "node dist/index.js --version && node dist/index.js analyze ../../tests/fixtures/simple-typescript --output /tmp/insiderepo-smoke.json",
+    "smoke": "node dist/index.js --version && node dist/index.js export ../../tests/fixtures/simple-typescript --output .smoke-graph.json --stats && node -e \"require('node:fs').rmSync('.smoke-graph.json')\"",
     "test": "vitest run",
     "typecheck": "tsc --noEmit"
   },

@@ -6,6 +6,10 @@ import {
   RepositoryInputError,
   resolveRepositoryInput,
 } from "../../../lib/server/repository-input";
+import {
+  isTrustedLocalRequest,
+  untrustedRequestResponse,
+} from "../../../lib/server/request-guard";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -27,11 +31,8 @@ type StreamMessage =
   | { type: "error"; message: string; status: number };
 
 export async function POST(request: Request): Promise<Response> {
-  if (!isSameOrigin(request))
-    return Response.json(
-      { message: "Cross-origin analysis is not allowed." },
-      { status: 403 },
-    );
+  if (!isTrustedLocalRequest(request))
+    return untrustedRequestResponse("Repository analysis");
   let input: AnalyzeRequest;
   try {
     const value: unknown = await request.json();
@@ -166,21 +167,6 @@ function parseInput(value: unknown): AnalyzeRequest {
     ...(demo ? { demo } : {}),
     ...(parsedExclusions ? { exclusions: parsedExclusions } : {}),
   };
-}
-
-function isSameOrigin(request: Request): boolean {
-  const origin = request.headers.get("origin");
-  if (!origin) return true;
-  const forwardedHost = request.headers.get("x-forwarded-host")?.split(",")[0];
-  const expectedHost =
-    forwardedHost?.trim() ||
-    request.headers.get("host") ||
-    new URL(request.url).host;
-  try {
-    return new URL(origin).host === expectedHost;
-  } catch {
-    return false;
-  }
 }
 
 function errorMessage(error: unknown): string {

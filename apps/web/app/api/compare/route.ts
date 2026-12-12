@@ -6,6 +6,10 @@ import {
   RepositoryInputError,
   resolveRepositoryInput,
 } from "../../../lib/server/repository-input";
+import {
+  isTrustedLocalRequest,
+  untrustedRequestResponse,
+} from "../../../lib/server/request-guard";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -13,11 +17,8 @@ export const dynamic = "force-dynamic";
 type CompareRequest = { repository?: string; base?: string; head?: string };
 
 export async function POST(request: Request): Promise<Response> {
-  if (!isSameOrigin(request))
-    return Response.json(
-      { message: "Cross-origin comparison is not allowed." },
-      { status: 403 },
-    );
+  if (!isTrustedLocalRequest(request))
+    return untrustedRequestResponse("Revision comparison");
   let input: CompareRequest;
   try {
     const value: unknown = await request.json();
@@ -89,19 +90,4 @@ function parseInput(value: unknown): CompareRequest {
     ...(typeof base === "string" ? { base } : {}),
     ...(typeof head === "string" ? { head } : {}),
   };
-}
-
-function isSameOrigin(request: Request): boolean {
-  const origin = request.headers.get("origin");
-  if (!origin) return true;
-  const forwardedHost = request.headers.get("x-forwarded-host")?.split(",")[0];
-  const expectedHost =
-    forwardedHost?.trim() ||
-    request.headers.get("host") ||
-    new URL(request.url).host;
-  try {
-    return new URL(origin).host === expectedHost;
-  } catch {
-    return false;
-  }
 }

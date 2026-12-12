@@ -15,7 +15,7 @@ pnpm install
 pnpm dev
 ```
 
-Open `http://localhost:3000`. In the workspace, use the mode menu for change impact, static call paths, the onboarding guide, and Git revision comparison. Diagram export writes the current filtered view as Mermaid, SVG, PNG, or JSON.
+Open `http://127.0.0.1:3000` (the development server listens on loopback only). In the workspace, use the mode menu for change impact, static call paths, the onboarding guide, and Git revision comparison. Diagram export writes the current filtered view as Mermaid, SVG, PNG, or JSON.
 
 Run all quality gates with:
 
@@ -31,22 +31,32 @@ Run the desktop and mobile browser journeys, including automated WCAG checks, wi
 pnpm e2e
 ```
 
-Analyze a repository and emit its versioned knowledge graph:
+## CLI
+
+The `insiderepo` package has **not been published to npm**. After it is published, the intended launch commands are `npx insiderepo`, `npx insiderepo .`, `npx insiderepo /path/to/repository`, and `npx insiderepo https://github.com/owner/repository`. Until then, build and run it from source, or install a locally packed tarball:
 
 ```bash
-pnpm --filter insiderepo build
-node packages/cli/dist/index.js analyze /path/to/repository --output graph.json --progress
+pnpm --filter insiderepo build          # builds the web app and the self-contained CLI
+node packages/cli/dist/index.js .       # open the current directory in the workspace
+
+cd packages/cli && npm pack --ignore-scripts   # produces insiderepo-<version>.tgz
+npm install --global ./insiderepo-0.1.0.tgz    # optional: install the local tarball
+insiderepo /path/to/repository
 ```
 
-The CLI package has not been published to npm. After it is published, the intended launch commands are `npx insiderepo`, `npx insiderepo .`, `npx insiderepo /path/to/repository`, and `npx insiderepo https://github.com/owner/repository`. These are target commands, not currently available public installation instructions.
-
-To verify the install workflow without publishing, build, pack, install, and exercise the tarball in a temporary directory:
+Common workflows:
 
 ```bash
-pnpm package:test
+insiderepo                                         # open the current directory
+insiderepo ../app --port 4100 --no-open --stats    # choose a port, skip browser launch
+insiderepo https://github.com/owner/repo --ref v2  # import a public GitHub branch, tag, or commit
+insiderepo analyze . --progress > graph.json       # print the versioned graph JSON
+insiderepo export . -o graph.json -x "generated/"  # write a graph file with an exclusion
 ```
 
-The root command and `open` start a loopback-only local server, analyze the selected repository with progress, and open the interactive workspace. Use `--port`, `--no-open`, repeated `--exclude`, `--ref` for public GitHub imports, and `--stats` as needed. `analyze` emits the full graph to stdout or `--output`; `export` requires an output file. Run `node packages/cli/dist/index.js --help` for the complete option list.
+The default command (also `open`) validates or imports the repository, starts the bundled application on `127.0.0.1`, analyzes with terminal progress, opens the workspace, and cleans up on Ctrl+C. If port 3000 is busy and `--port` was not given, the next free port is used. Run `insiderepo --help` or see [docs/CLI.md](docs/CLI.md) for every option, exit code, and safety limit.
+
+`pnpm package:test` verifies the install workflow without publishing: it packs and installs the tarball into a temporary directory, then exercises version/help, fixture analysis and export, invalid input, occupied ports, an interactive launch, the loopback request guard, and clean shutdown.
 
 ## Workspace
 

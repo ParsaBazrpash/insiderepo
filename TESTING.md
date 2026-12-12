@@ -4,7 +4,7 @@
 
 `pnpm validate` runs formatting checks, ESLint, strict TypeScript checks, Vitest suites, package builds, the production Next.js build, built-CLI runtime smoke tests, and the local package installation test. CI uses the committed lockfile and the same command.
 
-`pnpm package:test` builds the standalone application and self-contained CLI, creates an npm tarball without publishing it, installs that tarball into a temporary directory, checks the installed version, analyzes the TypeScript fixture, validates the graph, and removes the temporary installation.
+`pnpm package:test` builds the standalone application and self-contained CLI and creates an npm tarball without publishing it. It checks the tarball contents and installs the tarball into a temporary directory. Through the installed `.bin` symlink, it checks the version and help, analyzes and exports several fixtures, and checks invalid-path, malformed-URL, missing-option, invalid-port, and occupied-port failures. It then launches the interactive workspace, calls the local API, confirms a DNS-rebinding `Host` header is rejected, and stops the launch with SIGINT, verifying that the port is released. Pass `--skip-build` to reuse an existing build.
 
 ## Test layers
 
@@ -36,4 +36,16 @@ The M1 suite implements these as focused scanner/analyzer fixtures and graph uni
 
 Verify a clean install, supported Node versions, first-run error messages, keyboard navigation, small-screen layout, no source-code network traffic, export readability, and accurate limitations in README/CHANGELOG.
 
-CLI unit and integration coverage includes canonical/malformed GitHub URLs, revision validation, unavailable local paths, archive byte limits, stalled import timeouts, cancellation primitives, exclusion rules, representative repository analysis, URL encoding, platform browser commands, occupied ports where loopback sockets are available, and installed-tarball execution.
+CLI unit and integration coverage includes:
+
+- Canonical and malformed GitHub URLs, revision validation, and non-directory and missing local paths.
+- Unavailable GitHub repositories (404 and network failure) with no leftover temporary directories.
+- Archive byte limits and stalled import timeouts.
+- Analysis interrupted during parsing, with no output written.
+- Exclusion rules and representative fixture analysis and export.
+- Help and defaults, including the import timeout default.
+- URL encoding and platform browser commands.
+- Occupied explicit ports and default-port fallback, where loopback sockets are available.
+- Terminal and redirected progress rendering.
+
+Web unit tests cover the loopback request guard, including DNS-rebinding and forwarded-host cases. Live checks against public GitHub, covering ref selection, missing repositories and refs, timeouts, the 30 MB limit, and interrupting mid-download, need network access and are run manually before a release.
