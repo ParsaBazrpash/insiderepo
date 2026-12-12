@@ -3,11 +3,24 @@ export {
   compareRepositoryRevisions,
   RevisionCompareError,
 } from "./compare-revisions";
+export {
+  DEFAULT_IMPORT_LIMITS,
+  parseGitHubUrl,
+  RepositoryInputError,
+  resolveRepositoryInput,
+  validateGitRevision,
+} from "./repository-input";
 export type {
   AnalysisProgress,
   ScanLimits,
   ScanOptions,
 } from "@insiderepo/analyzer";
+export type {
+  GitHubRepositoryMetadata,
+  RepositoryImportOptions,
+  RepositoryImportProgress,
+  ResolvedRepository,
+} from "./repository-input";
 import { findDependencyCycles } from "@insiderepo/graph";
 import type { KnowledgeGraph } from "@insiderepo/shared";
 

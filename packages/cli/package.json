@@ -1,7 +1,23 @@
 {
-  "name": "@insiderepo/cli",
+  "name": "insiderepo",
   "version": "0.1.0",
-  "private": true,
+  "private": false,
+  "description": "Local-first architecture exploration for JavaScript and TypeScript repositories.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ParsaBazrpash/insiderepo.git"
+  },
+  "homepage": "https://github.com/ParsaBazrpash/insiderepo#readme",
+  "bugs": {
+    "url": "https://github.com/ParsaBazrpash/insiderepo/issues"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "engines": {
+    "node": ">=20.11.0"
+  },
   "type": "module",
   "bin": {
     "insiderepo": "dist/index.js"
@@ -9,15 +25,25 @@
   "exports": {
     ".": "./dist/index.js"
   },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
   "scripts": {
-    "build": "tsup",
+    "build": "pnpm --filter @insiderepo/web build && pnpm run build:cli",
+    "build:cli": "tsup && node scripts/package-web.mjs",
     "lint": "eslint .",
-    "smoke": "node dist/index.js detect src/example.ts",
+    "prepack": "pnpm run build",
+    "smoke": "node dist/index.js --version && node dist/index.js analyze ../../tests/fixtures/simple-typescript --output /tmp/insiderepo-smoke.json",
+    "test": "vitest run",
     "typecheck": "tsc --noEmit"
   },
-  "dependencies": {
+  "devDependencies": {
     "@insiderepo/analyzer": "workspace:*",
+    "@insiderepo/core": "workspace:*",
     "@insiderepo/graph": "workspace:*",
+    "@insiderepo/shared": "workspace:*",
     "commander": "^14.0.2"
   }
 }

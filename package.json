@@ -1,5 +1,5 @@
 {
-  "name": "insiderepo",
+  "name": "@insiderepo/workspace",
   "version": "0.1.0",
   "private": true,
   "description": "Local-first codebase intelligence and architecture maps.",
@@ -9,15 +9,16 @@
     "node": ">=20.11.0"
   },
   "scripts": {
-    "build": "pnpm -r --if-present build",
+    "build": "pnpm --filter @insiderepo/web build && pnpm --filter insiderepo build:cli",
     "dev": "pnpm --filter @insiderepo/web dev",
     "e2e": "pnpm --filter @insiderepo/web build && playwright test",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "lint": "pnpm -r --if-present lint",
+    "package:test": "node packages/cli/scripts/test-local-package.mjs",
     "test": "pnpm -r --if-present test",
     "typecheck": "pnpm -r --if-present typecheck",
-    "validate": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm test && pnpm build && pnpm -r --if-present smoke"
+    "validate": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm test && pnpm build && pnpm -r --if-present smoke && pnpm package:test"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.11.0",

@@ -10,7 +10,11 @@ import {
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-type AnalyzeRequest = { repository?: string; demo?: boolean };
+type AnalyzeRequest = {
+  repository?: string;
+  demo?: boolean;
+  exclusions?: readonly string[];
+};
 type StreamMessage =
   | { type: "progress"; progress: AnalysisProgress }
   | {
@@ -77,6 +81,7 @@ async function runAnalysis(
   const repository = await resolveRepositoryInput(input);
   try {
     const graph = await analyzeRepository(repository.root, {
+      exclusions: input.exclusions,
       signal,
       onProgress: (progress) => send({ type: "progress", progress }),
     });
@@ -140,11 +145,27 @@ function parseInput(value: unknown): AnalyzeRequest {
     throw new Error("Expected an object.");
   const repository = "repository" in value ? value.repository : undefined;
   const demo = "demo" in value ? value.demo : undefined;
+  const exclusions = "exclusions" in value ? value.exclusions : undefined;
   if (repository !== undefined && typeof repository !== "string")
     throw new Error("Invalid repository.");
   if (demo !== undefined && typeof demo !== "boolean")
     throw new Error("Invalid demo flag.");
-  return { ...(repository ? { repository } : {}), ...(demo ? { demo } : {}) };
+  let parsedExclusions: string[] | undefined;
+  if (exclusions !== undefined) {
+    if (!Array.isArray(exclusions) || exclusions.length > 100)
+      throw new Error("Invalid exclusion rules.");
+    parsedExclusions = [];
+    for (const rule of exclusions) {
+      if (typeof rule !== "string" || rule.length === 0 || rule.length > 500)
+        throw new Error("Invalid exclusion rules.");
+      parsedExclusions.push(rule);
+    }
+  }
+  return {
+    ...(repository ? { repository } : {}),
+    ...(demo ? { demo } : {}),
+    ...(parsedExclusions ? { exclusions: parsedExclusions } : {}),
+  };
 }
 
 function isSameOrigin(request: Request): boolean {

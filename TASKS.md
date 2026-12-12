@@ -32,11 +32,14 @@ Updated: 2026-12-11
 - [x] Add local Git revision comparison for added and removed files and symbols, dependency and relationship changes, and newly introduced cycles.
 - [x] Add indexed search across files, directories, functions, classes, interfaces, types, modules, and API endpoints with keyboard navigation and graph focus.
 - [x] Add Mermaid, SVG, PNG, and JSON exports of the current filtered diagram selection.
+- [x] Add the loopback CLI launch lifecycle with progress, port/browser/exclusion/statistics controls, clean signal handling, and explicit analyze/export commands.
+- [x] Share safe local/GitHub repository resolution across CLI and web with revision selection, metadata, timeouts, size limits, cancellation, temporary cleanup, and archive-host/path/link defenses.
+- [x] Configure the self-contained npm tarball, standalone UI assets, version/help metadata, and a local pack/install/analyze verification workflow without publishing.
 
 ## Next — distribution and workflows
 
 - [ ] Add analysis-version/content-fingerprint caching with explicit invalidation.
-- [ ] Complete CLI launch workflow and optional persistent import caching.
+- [ ] Add optional persistent import caching with explicit invalidation.
 - [ ] Add URL-addressable selection and filter state.
 
 ## Later

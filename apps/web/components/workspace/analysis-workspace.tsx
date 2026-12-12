@@ -125,7 +125,11 @@ export function AnalysisWorkspace() {
       const response = await fetch("/api/analyze", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(demo ? { demo: true } : { repository }),
+        body: JSON.stringify(
+          demo
+            ? { demo: true }
+            : { repository, exclusions: searchParams.getAll("exclude") },
+        ),
         signal: controller.signal,
       });
       if (!response.ok || !response.body) {
@@ -162,7 +166,7 @@ export function AnalysisWorkspace() {
           : "Analysis failed unexpectedly.",
       );
     }
-  }, [demo, repository]);
+  }, [demo, repository, searchParams]);
 
   useEffect(() => {
     void runAnalysis();

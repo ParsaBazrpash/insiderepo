@@ -20,6 +20,9 @@ All notable changes follow [Keep a Changelog](https://keepachangelog.com/en/1.1.
 - `insiderepo analyze` CLI output with optional progress and JSON file writing.
 - Premium responsive landing page and IDE-style live architecture workspace with original InsideRepo branding, dark/light themes, keyboard controls, and resizable panels.
 - Same-origin NDJSON analysis route with real progress, bounded source previews, local-path selection, and temporary traversal-safe public GitHub archive import.
+- Developer-friendly `insiderepo`, `open`, `analyze`, and `export` workflows with loopback server lifecycle management, progress, port/browser/exclusion/revision/statistics options, and clean shutdown.
+- Shared local and public-GitHub input resolution with metadata, fixed-host archive fetching, redirect rejection, timeouts, cancellation, bounded extraction, revision validation, and temporary cleanup.
+- Publish-ready `insiderepo` package metadata, self-contained CLI bundle, packaged standalone web application, and a local npm pack/install/analyze test. The package has not been published.
 - ELK-powered React Flow projections for architecture, files, modules, supported functions, API routes, cycles, and selected-node impact, exposed only when supported by analysis data.
 - Real repository explorer, module/language filters, minimap, fullscreen, relationship highlighting, confidence/provenance evidence, syntax-highlighted source, and JSON graph export.
 - Analyzer-backed bundled demo fixture and production Playwright journeys across desktop/mobile viewports with automated WCAG AA checks.

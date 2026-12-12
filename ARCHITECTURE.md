@@ -58,7 +58,11 @@ Language adapters return common facts rather than graph/UI objects. A future ada
 
 ## Browser analysis transport
 
-The Next.js route resolves an absolute local path, the bundled fixture, or a temporary public GitHub archive and invokes `core` directly in the local Node.js process. It streams newline-delimited JSON progress followed by the versioned graph and a bounded source map. The client validates the stream shape before rendering. Same-origin checks protect local filesystem authority; source paths are re-contained under the canonical analysis root.
+Repository input resolution is owned by `core` and shared by the CLI and Next.js routes. Local input is canonicalized and checked as a readable directory. GitHub input is restricted to canonical public repository URLs and fetched from a fixed HTTPS archive host with manual redirect rejection, revision validation, byte/entry/depth/time limits, cancellation, traversal/link filtering, and process-owned temporary storage.
+
+The CLI validates or imports the repository, starts the packaged Next.js standalone server on `127.0.0.1`, analyzes with terminal progress, then opens a URL-encoded workspace URL. It owns the server child process and imported directory until SIGINT, SIGTERM, or an unexpected server exit, then terminates and cleans up. Browser launching uses platform argument arrays without a shell. The production npm tarball contains the standalone server, static assets, bundled demo, and a self-contained CLI bundle.
+
+The Next.js route invokes `core` directly and streams newline-delimited JSON progress followed by the versioned graph and a bounded source map. The client validates the stream shape before rendering. Same-origin checks protect local filesystem authority; source paths are re-contained under the canonical analysis root.
 
 ## Architectural decision records
 

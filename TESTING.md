@@ -2,7 +2,9 @@
 
 ## Quality gates
 
-`pnpm validate` runs formatting checks, ESLint, strict TypeScript checks, Vitest suites, package builds, the production Next.js build, and a built-CLI runtime smoke test. CI uses the committed lockfile and the same command.
+`pnpm validate` runs formatting checks, ESLint, strict TypeScript checks, Vitest suites, package builds, the production Next.js build, built-CLI runtime smoke tests, and the local package installation test. CI uses the committed lockfile and the same command.
+
+`pnpm package:test` builds the standalone application and self-contained CLI, creates an npm tarball without publishing it, installs that tarball into a temporary directory, checks the installed version, analyzes the TypeScript fixture, validates the graph, and removes the temporary installation.
 
 ## Test layers
 
@@ -33,3 +35,5 @@ The M1 suite implements these as focused scanner/analyzer fixtures and graph uni
 ## Manual release checks
 
 Verify a clean install, supported Node versions, first-run error messages, keyboard navigation, small-screen layout, no source-code network traffic, export readability, and accurate limitations in README/CHANGELOG.
+
+CLI unit and integration coverage includes canonical/malformed GitHub URLs, revision validation, unavailable local paths, archive byte limits, stalled import timeouts, cancellation primitives, exclusion rules, representative repository analysis, URL encoding, platform browser commands, occupied ports where loopback sockets are available, and installed-tarball execution.

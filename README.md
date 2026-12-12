@@ -8,7 +8,7 @@ InsideRepo is an open-source, local-first codebase intelligence platform that tu
 
 ## Quick start
 
-Requirements: Node.js 20.11+ and pnpm 11.
+Requirements for source development: Node.js 20.11+ and pnpm 11.
 
 ```bash
 pnpm install
@@ -34,9 +34,19 @@ pnpm e2e
 Analyze a repository and emit its versioned knowledge graph:
 
 ```bash
-pnpm --filter @insiderepo/cli build
+pnpm --filter insiderepo build
 node packages/cli/dist/index.js analyze /path/to/repository --output graph.json --progress
 ```
+
+The CLI package has not been published to npm. After it is published, the intended launch commands are `npx insiderepo`, `npx insiderepo .`, `npx insiderepo /path/to/repository`, and `npx insiderepo https://github.com/owner/repository`. These are target commands, not currently available public installation instructions.
+
+To verify the install workflow without publishing, build, pack, install, and exercise the tarball in a temporary directory:
+
+```bash
+pnpm package:test
+```
+
+The root command and `open` start a loopback-only local server, analyze the selected repository with progress, and open the interactive workspace. Use `--port`, `--no-open`, repeated `--exclude`, `--ref` for public GitHub imports, and `--stats` as needed. `analyze` emits the full graph to stdout or `--output`; `export` requires an output file. Run `node packages/cli/dist/index.js --help` for the complete option list.
 
 ## Workspace
 
@@ -59,6 +69,7 @@ node packages/cli/dist/index.js analyze /path/to/repository --output graph.json 
 - Diagram export matches the current filtered view. Mermaid and SVG are structural drawings, not pixel copies of the ELK canvas. PNG is a rasterization of that SVG.
 - Next.js App Router/Pages API and conventional Express router calls are supported. Custom framework wrappers may remain unrecognized.
 - Public GitHub import supports repositories whose archive fits the documented safety limits; private repository authentication is not implemented.
+- Public GitHub import accepts canonical HTTPS repository URLs and an optional `--ref`. Downloads use a 30-second default timeout, a 30 MB compressed limit, a 150 MB extracted limit, and a 25,000-entry limit; imported files are temporary and removed when the command ends.
 - The onboarding guide only lists evidence found in the indexed graph. Hidden files, credentials, and unrecognized data-access wrappers stay absent.
 - Browser source previews are bounded to 200 files and 2.5 MB per response. Large graphs use detail-level caps instead of rendering every node.
 - Only JavaScript and TypeScript are analyzed semantically. Other languages are not claimed as supported.
