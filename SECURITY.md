@@ -2,11 +2,13 @@
 
 ## Supported versions
 
-Until the first stable release, security fixes are applied to the latest commit on `main` only.
+Until the first stable release, security fixes are applied to the latest commit on `main` and shipped in the next release candidate. Older release candidates are not patched.
 
 ## Reporting a vulnerability
 
-Do not open a public issue for a suspected vulnerability. Use GitHub's private security advisory flow for this repository. Include impact, affected version/commit, reproduction, and any suggested mitigation. Maintainers should acknowledge a complete report within five business days; response and disclosure timing depends on severity and fix complexity.
+Do not open a public issue for a suspected vulnerability. Report it privately through [GitHub's private vulnerability reporting](https://github.com/ParsaBazrpash/insiderepo/security/advisories/new) for this repository. Include impact, affected version/commit, reproduction, and any suggested mitigation. Maintainers should acknowledge a complete report within five business days; response and disclosure timing depends on severity and fix complexity.
+
+Reports about analysis that executes, imports, or uploads repository content, the local server answering non-loopback requests, or GitHub import writing outside its temporary directory are treated as security issues. Incorrect or missing graph relationships are ordinary bugs; please use the issue tracker for those.
 
 ## Threat model and invariants
 

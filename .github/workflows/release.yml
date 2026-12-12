@@ -1,0 +1,114 @@
+name: Release
+
+# Publishes the `insiderepo` npm package. It never runs on push or tag:
+# a maintainer starts it by hand, and the publish job waits for approval
+# from a required reviewer of the `npm-release` environment.
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version to publish; must equal packages/cli/package.json"
+        required: true
+        type: string
+      dist-tag:
+        description: "npm dist-tag"
+        required: true
+        default: next
+        type: choice
+        options: [next, latest]
+      dry-run:
+        description: "Build and verify only; do not publish"
+        required: true
+        default: true
+        type: boolean
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+    outputs:
+      tarball: ${{ steps.pack.outputs.tarball }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 11.25.0
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+      - name: Check version and tag
+        env:
+          VERSION: ${{ inputs.version }}
+          DIST_TAG: ${{ inputs.dist-tag }}
+        run: |
+          actual=$(node -p "require('./packages/cli/package.json').version")
+          if [ "$actual" != "$VERSION" ]; then
+            echo "::error::Requested $VERSION but packages/cli/package.json is $actual."
+            exit 1
+          fi
+          case "$VERSION" in
+            *-*) if [ "$DIST_TAG" = "latest" ]; then
+                   echo "::error::Prerelease $VERSION must not be published as latest."
+                   exit 1
+                 fi ;;
+          esac
+          if ! grep -q "^## \[$VERSION\]" CHANGELOG.md; then
+            echo "::error::CHANGELOG.md has no section for $VERSION."
+            exit 1
+          fi
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm validate
+      - name: Pack
+        id: pack
+        working-directory: packages/cli
+        run: |
+          mkdir -p ../../release
+          filename=$(npm pack --ignore-scripts --json --pack-destination ../../release | node -e 'console.log(JSON.parse(require("fs").readFileSync(0))[0].filename)')
+          echo "tarball=$filename" >> "$GITHUB_OUTPUT"
+          (cd ../../release && sha256sum "$filename" | tee "$filename.sha256")
+      - uses: actions/upload-artifact@v7
+        with:
+          name: npm-package
+          path: release/
+          if-no-files-found: error
+          retention-days: 30
+
+  publish:
+    needs: verify
+    if: ${{ !inputs.dry-run }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: npm-release
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: npm-package
+          path: release
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          registry-url: https://registry.npmjs.org
+      - name: Verify checksum
+        working-directory: release
+        run: sha256sum --check "${{ needs.verify.outputs.tarball }}.sha256"
+      - name: Publish
+        working-directory: release
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+          DIST_TAG: ${{ inputs.dist-tag }}
+          TARBALL: ${{ needs.verify.outputs.tarball }}
+        run: npm publish "$TARBALL" --tag "$DIST_TAG" --access public --provenance

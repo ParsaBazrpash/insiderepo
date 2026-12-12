@@ -1,0 +1,53 @@
+name: Analysis accuracy
+description: A relationship, route, call path, or cycle is missing, wrong, or has the wrong confidence.
+labels: ["analysis", "triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Accuracy reports are the most valuable feedback during the release candidate. The best reports include a **minimal code sample** that reproduces the problem, so it can become a test fixture.
+
+        Please check [Supported frameworks](https://github.com/ParsaBazrpash/insiderepo/blob/main/docs/supported-frameworks.md) first: some call shapes are deliberately reported as unsupported rather than guessed.
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What kind of problem is it?
+      options:
+        - A relationship is missing
+        - A relationship is wrong (points to the wrong target)
+        - A relationship has the wrong confidence
+        - An import is unresolved but should resolve
+        - An API route is missing or wrong
+        - A cycle is missing or wrong
+        - Change impact or related tests are wrong
+        - Something else
+    validations:
+      required: true
+  - type: textarea
+    id: sample
+    attributes:
+      label: Minimal reproduction
+      description: The smallest set of files that shows the problem, including `package.json` or `tsconfig.json` if they matter. Or link a public repository and a file path.
+      placeholder: |
+        // src/a.ts
+        import { b } from "./b";
+        export const run = () => b();
+
+        // src/b.ts
+        export function b() {}
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected and actual result
+      description: For example, "expected a verified calls edge from run to b; got a call-unsupported diagnostic at src/a.ts:2".
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: InsideRepo version
+      placeholder: 0.1.0-rc.1
+    validations:
+      required: true

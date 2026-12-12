@@ -1,0 +1,65 @@
+name: Bug report
+description: Something crashed, failed, or behaved differently from the documentation.
+labels: ["bug", "triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to report this. **Do not report security vulnerabilities here**; follow [SECURITY.md](https://github.com/ParsaBazrpash/insiderepo/blob/main/SECURITY.md) instead.
+
+        If a dependency, call, route, or cycle is missing or wrong in the graph, the **Analysis accuracy** form is a better fit.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: Include the exact error message and what you expected instead.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps to reproduce
+      description: The command you ran, or the clicks in the workspace. A public repository URL or a minimal file set makes this much faster to fix.
+      placeholder: |
+        1. npx insiderepo@next ./my-repo --stats
+        2. Switch to Modules mode
+        3. Select src/index.ts
+    validations:
+      required: true
+  - type: textarea
+    id: output
+    attributes:
+      label: Terminal output or browser console
+      description: Remove anything private before pasting. This is rendered as a code block.
+      render: text
+  - type: input
+    id: version
+    attributes:
+      label: InsideRepo version
+      description: Output of `insiderepo --version`, or the commit SHA if running from source.
+      placeholder: 0.1.0-rc.1
+    validations:
+      required: true
+  - type: dropdown
+    id: install
+    attributes:
+      label: How are you running InsideRepo?
+      options:
+        - npx / npm package
+        - From source (pnpm build)
+        - From source (pnpm dev)
+        - Local tarball
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Operating system, Node.js version, and browser
+      placeholder: macOS 15.4, Node.js 22.14.0, Chrome 140
+    validations:
+      required: true
+  - type: textarea
+    id: extra
+    attributes:
+      label: Anything else?
+      description: Screenshots, repository size (files and lines from `--stats`), or workarounds you found.

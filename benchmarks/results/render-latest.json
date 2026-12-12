@@ -8,93 +8,93 @@
   },
   "results": {
     "synthetic-medium": {
-      "firstGraphMs": 1765,
+      "firstGraphMs": 1823,
       "samples": [
         {
           "mode": "architecture",
           "detailLevel": 1,
           "nodes": 16,
-          "layoutMs": 310,
-          "longTasks": 0,
-          "longestTaskMs": 0
-        },
-        {
-          "mode": "architecture",
-          "detailLevel": 2,
-          "nodes": 16,
-          "layoutMs": 309,
-          "longTasks": 0,
-          "longestTaskMs": 0
-        },
-        {
-          "mode": "architecture",
-          "detailLevel": 3,
-          "nodes": 16,
-          "layoutMs": 309,
-          "longTasks": 0,
-          "longestTaskMs": 0
-        },
-        {
-          "mode": "modules",
-          "detailLevel": 1,
-          "nodes": 70,
-          "layoutMs": 1057,
-          "longTasks": 0,
-          "longestTaskMs": 0
-        },
-        {
-          "mode": "modules",
-          "detailLevel": 2,
-          "nodes": 140,
-          "layoutMs": 6485,
-          "longTasks": 0,
-          "longestTaskMs": 0
-        },
-        {
-          "mode": "modules",
-          "detailLevel": 3,
-          "nodes": 260,
-          "layoutMs": 145260,
-          "longTasks": 0,
-          "longestTaskMs": 0
-        },
-        {
-          "mode": "functions",
-          "detailLevel": 1,
-          "nodes": 70,
-          "layoutMs": 773,
-          "longTasks": 0,
-          "longestTaskMs": 0
-        },
-        {
-          "mode": "functions",
-          "detailLevel": 2,
-          "nodes": 140,
-          "layoutMs": 5032,
-          "longTasks": 0,
-          "longestTaskMs": 0
-        },
-        {
-          "mode": "functions",
-          "detailLevel": 3,
-          "nodes": 260,
-          "layoutMs": 54855,
-          "longTasks": 0,
-          "longestTaskMs": 0
-        },
-        {
-          "mode": "api",
-          "detailLevel": 1,
-          "nodes": 70,
           "layoutMs": 334,
           "longTasks": 0,
           "longestTaskMs": 0
         },
         {
+          "mode": "architecture",
+          "detailLevel": 2,
+          "nodes": 16,
+          "layoutMs": 319,
+          "longTasks": 0,
+          "longestTaskMs": 0
+        },
+        {
+          "mode": "architecture",
+          "detailLevel": 3,
+          "nodes": 16,
+          "layoutMs": 320,
+          "longTasks": 0,
+          "longestTaskMs": 0
+        },
+        {
+          "mode": "modules",
+          "detailLevel": 1,
+          "nodes": 70,
+          "layoutMs": 452,
+          "longTasks": 1,
+          "longestTaskMs": 105
+        },
+        {
+          "mode": "modules",
+          "detailLevel": 2,
+          "nodes": 140,
+          "layoutMs": 883,
+          "longTasks": 1,
+          "longestTaskMs": 235
+        },
+        {
+          "mode": "modules",
+          "detailLevel": 3,
+          "nodes": 260,
+          "layoutMs": 1465,
+          "longTasks": 2,
+          "longestTaskMs": 803
+        },
+        {
+          "mode": "functions",
+          "detailLevel": 1,
+          "nodes": 70,
+          "layoutMs": 706,
+          "longTasks": 1,
+          "longestTaskMs": 55
+        },
+        {
+          "mode": "functions",
+          "detailLevel": 2,
+          "nodes": 140,
+          "layoutMs": 510,
+          "longTasks": 1,
+          "longestTaskMs": 156
+        },
+        {
+          "mode": "functions",
+          "detailLevel": 3,
+          "nodes": 260,
+          "layoutMs": 1162,
+          "longTasks": 2,
+          "longestTaskMs": 486
+        },
+        {
+          "mode": "api",
+          "detailLevel": 1,
+          "nodes": 70,
+          "layoutMs": 350,
+          "longTasks": 0,
+          "longestTaskMs": 0
+        },
+        {
           "mode": "api",
           "detailLevel": 2,
           "nodes": 140,
-          "layoutMs": 344,
+          "layoutMs": 368,
           "longTasks": 0,
           "longestTaskMs": 0
         },
@@ -102,7 +102,108 @@
           "mode": "api",
           "detailLevel": 3,
           "nodes": 169,
-          "layoutMs": 350,
+          "layoutMs": 372,
+          "longTasks": 0,
+          "longestTaskMs": 0
+        }
+      ]
+    },
+    "synthetic-large": {
+      "firstGraphMs": 7469,
+      "samples": [
+        {
+          "mode": "architecture",
+          "detailLevel": 1,
+          "nodes": 39,
+          "layoutMs": 323,
+          "longTasks": 0,
+          "longestTaskMs": 0
+        },
+        {
+          "mode": "architecture",
+          "detailLevel": 2,
+          "nodes": 39,
+          "layoutMs": 327,
+          "longTasks": 0,
+          "longestTaskMs": 0
+        },
+        {
+          "mode": "architecture",
+          "detailLevel": 3,
+          "nodes": 39,
+          "layoutMs": 321,
+          "longTasks": 0,
+          "longestTaskMs": 0
+        },
+        {
+          "mode": "modules",
+          "detailLevel": 1,
+          "nodes": 70,
+          "layoutMs": 483,
+          "longTasks": 2,
+          "longestTaskMs": 92
+        },
+        {
+          "mode": "modules",
+          "detailLevel": 2,
+          "nodes": 140,
+          "layoutMs": 897,
+          "longTasks": 2,
+          "longestTaskMs": 209
+        },
+        {
+          "mode": "modules",
+          "detailLevel": 3,
+          "nodes": 260,
+          "layoutMs": 1202,
+          "longTasks": 3,
+          "longestTaskMs": 505
+        },
+        {
+          "mode": "functions",
+          "detailLevel": 1,
+          "nodes": 70,
+          "layoutMs": 768,
+          "longTasks": 1,
+          "longestTaskMs": 95
+        },
+        {
+          "mode": "functions",
+          "detailLevel": 2,
+          "nodes": 140,
+          "layoutMs": 880,
+          "longTasks": 2,
+          "longestTaskMs": 149
+        },
+        {
+          "mode": "functions",
+          "detailLevel": 3,
+          "nodes": 260,
+          "layoutMs": 1093,
+          "longTasks": 3,
+          "longestTaskMs": 366
+        },
+        {
+          "mode": "api",
+          "detailLevel": 1,
+          "nodes": 70,
+          "layoutMs": 378,
+          "longTasks": 0,
+          "longestTaskMs": 0
+        },
+        {
+          "mode": "api",
+          "detailLevel": 2,
+          "nodes": 140,
+          "layoutMs": 381,
+          "longTasks": 0,
+          "longestTaskMs": 0
+        },
+        {
+          "mode": "api",
+          "detailLevel": 3,
+          "nodes": 260,
+          "layoutMs": 407,
           "longTasks": 0,
           "longestTaskMs": 0
         }

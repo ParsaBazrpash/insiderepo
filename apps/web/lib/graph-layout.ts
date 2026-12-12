@@ -22,7 +22,9 @@ export async function layoutGraph(
       "elk.direction": direction,
       "elk.spacing.nodeNode": "38",
       "elk.layered.spacing.nodeNodeBetweenLayers": "88",
-      "elk.layered.nodePlacement.strategy": "NETWORK_SIMPLEX",
+      // NETWORK_SIMPLEX placement took over two minutes on 260-node module
+      // projections; Brandes-Köpf lays out the same graph in about a second.
+      "elk.layered.nodePlacement.strategy": "BRANDES_KOEPF",
       "elk.edgeRouting": "ORTHOGONAL",
     },
     children: nodes.map((node) => ({

@@ -73,20 +73,20 @@ For development with hot reload, run `pnpm dev` and open `http://127.0.0.1:3000`
 
 ## Core features
 
-| Architecture exploration                                                                                                     | Dependency graph                                                                                               |
-| ---------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| Architecture exploration                                                                                                                                 | Dependency graph                                                                                                                  |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
 | ![Architecture view of the storefront demo with the src/services directory expanded and checkout.ts open in the inspector.](docs/media/architecture.png) | ![Module dependency graph of the storefront demo, with checkout.ts and its imports highlighted.](docs/media/dependency-graph.png) |
-| Navigate the directory hierarchy one level at a time, with source previews and symbol lists in the inspector.                | Module imports and re-exports with verified, inferred, and unresolved edges drawn differently.                 |
+| Navigate the directory hierarchy one level at a time, with source previews and symbol lists in the inspector.                                            | Module imports and re-exports with verified, inferred, and unresolved edges drawn differently.                                    |
 
-| Change impact analysis                                                                                                        | Function path exploration                                                                                   |
-| ----------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| Change impact analysis                                                                                                                                 | Function path exploration                                                                                                 |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------- |
 | ![Change impact of src/lib/money.ts: six direct and seven transitive dependents highlighted, with related tests listed.](docs/media/change-impact.png) | ![Static call paths from placeOrder through reserveStock, calculateTotal, and recordPurchase.](docs/media/call-paths.png) |
-| Direct and transitive dependents with evidence paths, configurable depth, cycle handling, and related tests.                  | Statically discoverable call paths, with unresolved and unsupported call sites listed instead of guessed.  |
+| Direct and transitive dependents with evidence paths, configurable depth, cycle handling, and related tests.                                           | Statically discoverable call paths, with unresolved and unsupported call sites listed instead of guessed.                 |
 
-| Circular dependency detection                                                                                  | Onboarding guide                                                                                              |
-| -------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| ![Cycle view showing cart.ts, pricing.ts, and promotions.ts importing each other.](docs/media/circular-dependencies.png) | ![Onboarding guide with a suggested reading order for the storefront demo.](docs/media/onboarding.png) |
-| Strongly connected module groups, marked on every view and expanded once instead of looping.                   | A deterministic reading order, entry points, configuration, API routes, data access, and tests — no AI.      |
+| Circular dependency detection                                                                                            | Onboarding guide                                                                                        |
+| ------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------- |
+| ![Cycle view showing cart.ts, pricing.ts, and promotions.ts importing each other.](docs/media/circular-dependencies.png) | ![Onboarding guide with a suggested reading order for the storefront demo.](docs/media/onboarding.png)  |
+| Strongly connected module groups, marked on every view and expanded once instead of looping.                             | A deterministic reading order, entry points, configuration, API routes, data access, and tests — no AI. |
 
 Also included:
 
@@ -101,14 +101,14 @@ Every result above is reproducible: [`docs/demos`](docs/demos/README.md) shows t
 
 ## Supported languages and frameworks
 
-| Area                 | Supported in this release                                                                                                  |
-| -------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| Languages            | JavaScript (`.js`, `.jsx`, `.mjs`, `.cjs`) and TypeScript (`.ts`, `.tsx`, `.mts`, `.cts`)                                  |
-| Module systems       | ES modules, literal dynamic `import()`, CommonJS `require` (including `require("x").member`), re-exports                   |
-| Resolution           | Relative paths and directory indexes, TypeScript `baseUrl`/`paths`, npm/Yarn/pnpm workspace packages, external packages    |
-| Frameworks           | Next.js (App Router route handlers, Pages API), Express (router endpoints), React and Node.js detection                    |
-| Package managers     | npm, pnpm, Yarn, Bun (detected from manifests and lockfiles)                                                               |
-| Repository sources   | Local directories, local Git revisions (comparison), public GitHub repositories                                            |
+| Area               | Supported in this release                                                                                               |
+| ------------------ | ----------------------------------------------------------------------------------------------------------------------- |
+| Languages          | JavaScript (`.js`, `.jsx`, `.mjs`, `.cjs`) and TypeScript (`.ts`, `.tsx`, `.mts`, `.cts`)                               |
+| Module systems     | ES modules, literal dynamic `import()`, CommonJS `require` (including `require("x").member`), re-exports                |
+| Resolution         | Relative paths and directory indexes, TypeScript `baseUrl`/`paths`, npm/Yarn/pnpm workspace packages, external packages |
+| Frameworks         | Next.js (App Router route handlers, Pages API), Express (router endpoints), React and Node.js detection                 |
+| Package managers   | npm, pnpm, Yarn, Bun (detected from manifests and lockfiles)                                                            |
+| Repository sources | Local directories, local Git revisions (comparison), public GitHub repositories                                         |
 
 Other languages are not analyzed. They are never shown as supported. See [Supported frameworks](docs/supported-frameworks.md) for exact rules.
 
@@ -147,14 +147,14 @@ flowchart LR
   shared["shared<br/>versioned graph contracts"] -.-> analyzer & graph & web
 ```
 
-| Workspace           | Responsibility                                                         |
-| ------------------- | ---------------------------------------------------------------------- |
-| `packages/shared`   | Versioned graph, evidence, and confidence contracts                    |
-| `packages/analyzer` | Safe repository scanning and non-executing JS/TS static analysis       |
-| `packages/graph`    | Dependency queries, impact, call paths, cycles, search, diff, exports  |
-| `packages/core`     | Local and GitHub input resolution, revision snapshots, orchestration   |
-| `packages/cli`      | `insiderepo` command, local server lifecycle, npm package              |
-| `apps/web`          | Next.js workspace UI and loopback analysis API                         |
+| Workspace           | Responsibility                                                        |
+| ------------------- | --------------------------------------------------------------------- |
+| `packages/shared`   | Versioned graph, evidence, and confidence contracts                   |
+| `packages/analyzer` | Safe repository scanning and non-executing JS/TS static analysis      |
+| `packages/graph`    | Dependency queries, impact, call paths, cycles, search, diff, exports |
+| `packages/core`     | Local and GitHub input resolution, revision snapshots, orchestration  |
+| `packages/cli`      | `insiderepo` command, local server lifecycle, npm package             |
+| `apps/web`          | Next.js workspace UI and loopback analysis API                        |
 
 The TypeScript Compiler API parses source into syntax trees; no language service is created and no module is loaded. Analysis produces a schema `1.0.0` knowledge graph with stable IDs. Details are in [ARCHITECTURE.md](ARCHITECTURE.md) and the [static analysis reference](docs/STATIC_ANALYSIS.md).
 
@@ -165,7 +165,7 @@ InsideRepo prefers saying "unresolved" over guessing. That means:
 - **Static, not runtime.** Impact and call paths describe supported static relationships. Dynamic dispatch, dependency injection, reflection, computed property calls, and data flow are not inferred.
 - **Call resolution is narrow by design.** Unambiguous identifier calls and `this.method()` calls are resolved. Other call shapes are reported as unsupported diagnostics. Calls through CommonJS re-export chains such as `module.exports = require("./lib")` are currently reported as unresolved.
 - **Framework coverage.** Next.js and conventional Express routers are recognized; custom wrappers may not be. `tsconfig` `extends` chains are not followed.
-- **Bounded views.** Large graphs are capped at 70, 140, or 260 nodes per view; source previews cover up to 200 files and 2.5 MB per analysis. Graph layout runs on the browser's main thread and can pause briefly at the largest detail level.
+- **Bounded views.** Large graphs are capped at 70, 140, or 260 nodes per view; source previews cover up to 200 files and 2.5 MB per analysis. Layout runs on the browser's main thread, so the 260-node level can block input for up to about 0.8 s ([measurements](docs/PERFORMANCE.md)).
 - **The workspace analyzes twice.** `insiderepo open` analyzes once in the CLI and again in the workspace server. Caching is planned.
 - **Platforms.** Verified on macOS and on Linux in CI. Windows has not been verified yet.
 - **GitHub import** supports public repositories within a 30 MB download, 150 MB extracted size, and 25,000 entries. Private repositories are not supported.

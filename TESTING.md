@@ -36,6 +36,14 @@ The M1 suite implements these as focused scanner/analyzer fixtures and graph uni
 
 `pnpm bench` bundles `benchmarks/run.ts` and measures deterministic synthetic repositories (small: 60 modules, medium: 1,200, large: 10,000; generated into the OS temp directory by `benchmarks/generate.ts`) plus two real inputs: this repository and the compiled `dist/` of the installed `next` package. Each run happens in a fresh Node process. The harness records per-phase analysis time, graph index, cycle detection, search, every web projection mode, impact, call paths, onboarding, revision comparison, serialization, graph JSON size, and memory. `BENCH_RUNS` (default 3) sets runs per case and results are medians. `BENCH_CASE_TIMEOUT_MS` (default 15 minutes) records a case as failed instead of hanging. Pass case names, for example `pnpm bench synthetic-medium`, to run a subset. Results are written to `benchmarks/results/latest.json`. See [docs/PERFORMANCE.md](docs/PERFORMANCE.md) for recorded numbers. Benchmarks are not part of `pnpm validate` because their timings depend on the machine.
 
+`benchmarks/render.bench.ts` measures browser layout and rendering. It analyzes the medium and large synthetic repositories through the production server, then times every mode and detail level in headless Chromium and records main-thread long tasks. Run it with `pnpm exec playwright test --config benchmarks/playwright.render.config.ts` after `pnpm --filter @insiderepo/web build`. Results are written to `benchmarks/results/render-latest.json`.
+
+## Demonstrations and captures
+
+`pnpm demos` regenerates `docs/demos/README.md` by running the built CLI on `examples/storefront`, `tests/fixtures/circular`, and Express 5.1.0 imported from GitHub, then running the graph queries the workspace uses. `pnpm demos --offline` skips the network target. Review the diff after analyzer changes: it is a coarse regression check on real code.
+
+`pnpm media` regenerates the screenshots, animated PNG, and WebM recording in `docs/media` from the production build with Playwright. It requires a prior `pnpm build` and drives the real workspace, so it also fails when a documented journey breaks.
+
 ## Manual release checks
 
 Verify a clean install, supported Node versions, first-run error messages, keyboard navigation, small-screen layout, no source-code network traffic, export readability, and accurate limitations in README/CHANGELOG.

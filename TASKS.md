@@ -37,9 +37,15 @@ Updated: 2026-12-11
 - [x] Configure the self-contained npm tarball, standalone UI assets, version/help metadata, and a local pack/install/analyze verification workflow without publishing.
 - [x] Harden Milestone 5: fix symlinked-bin startup, the packaged server's dependency layout, and the default import timeout; add loopback `Host`/`Origin` request guarding against DNS rebinding, loopback-only dev server, terminal progress, default-port fallback, GitHub labels in the workspace, and installed-package launch/shutdown verification.
 
+- [x] Milestone 7 launch preparation: original storefront demo repository, reproducible `pnpm demos` output including Express 5.1.0, real screenshots and an animated walkthrough via `pnpm media`, rewritten README, full documentation set, community templates and Code of Conduct, good-first-issue list, `0.1.0-rc.1` version and release notes, an approval-gated release workflow, and launch drafts.
+- [x] Improve CommonJS analysis (parent-directory, member, called, and bare requires; analysis version `0.4.0`) and fix the 145-second ELK layout at 260 nodes.
+
 ## Awaiting product-owner approval
 
-- [ ] Publish `insiderepo` to npm. The tarball is verified locally with `pnpm package:test`; do not publish without approval.
+- [ ] Publish `insiderepo@0.1.0-rc.1` to npm under the `next` tag through `.github/workflows/release.yml`. The tarball is verified locally with `pnpm package:test`; do not publish without approval. See [docs/releasing.md](docs/releasing.md).
+- [ ] Repository settings: enable private vulnerability reporting (required by `SECURITY.md`), create the `npm-release` environment with required reviewers and the `NPM_TOKEN` secret, add a description and topics, and create the `triage`, `analysis`, `good first issue`, and `help wanted` labels.
+- [ ] Add a Code of Conduct enforcement contact to `CODE_OF_CONDUCT.md`.
+- [ ] Approve and post launch announcements from [docs/launch/drafts.md](docs/launch/drafts.md).
 
 ## Next — distribution and workflows
 
@@ -47,6 +53,9 @@ Updated: 2026-12-11
 - [ ] Verify the packed CLI on Windows. macOS is verified locally and Linux runs `pnpm package:test` in CI; Windows needs a CI job plus a Ctrl+C shutdown check, because Node's Windows `SIGINT` emulation terminates the process instead of signaling it.
 - [ ] Add optional persistent import caching with explicit invalidation.
 - [ ] Add URL-addressable selection and filter state.
+- [ ] Resolve calls through CommonJS re-export chains (`module.exports = require(...)`); follow `tsconfig` `extends` and the `package.json` `exports` map.
+- [ ] Move ELK layout into a Web Worker so the 260-node level does not block input.
+- [ ] Contributor-sized items are listed in [docs/community/good-first-issues.md](docs/community/good-first-issues.md).
 
 ## Later
 

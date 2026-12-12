@@ -31,9 +31,9 @@ Exit: representative JS/TS fixtures produce stable, evidence-backed graphs witho
 
 Exit: a developer can analyze and navigate a medium repository end-to-end.
 
-## M3 — Distribution and workflows (next)
+## M3 — Distribution and workflows (in progress)
 
-- CLI local-server lifecycle, package distribution, and release artifacts.
+- CLI local-server lifecycle, package distribution, and release artifacts. Done: the CLI lifecycle, a verified npm tarball, and an approval-gated release workflow. Waiting on: the first npm publish of `0.1.0-rc.1`.
 - Analysis-version/content-fingerprint caching with explicit invalidation.
 - URL-addressable selection and filter state.
 - Private GitHub authentication only after an explicit credential design.
@@ -50,6 +50,12 @@ Filtered Mermaid, SVG, PNG, and JSON exports shipped with M4. Exit: repeatable i
 - Filtered-view Mermaid, SVG, PNG, and JSON export.
 
 Exit: each feature is backed by analyzer or graph output, tested, and labeled when evidence is missing or static analysis cannot decide.
+
+## M7 — Open-source launch preparation (complete; publishing awaits approval)
+
+- Reproducible demos and real captures, full user and contributor documentation, community templates, a release candidate, and an approval-gated release workflow.
+
+Exit: documentation matches behaviour, `pnpm validate` and `pnpm e2e` pass, and the remaining steps need only maintainer authorization.
 
 ## Later
 

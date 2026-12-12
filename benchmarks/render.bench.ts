@@ -59,7 +59,8 @@ for (const size of SIZES) {
         await page.keyboard.press("Escape");
         await settle(page);
         await page.evaluate(() => {
-          Object.assign(window, { __longTasks: [] });
+          if ("__longTasks" in window && Array.isArray(window.__longTasks))
+            window.__longTasks.length = 0;
         });
         const before = Date.now();
         await page.getByLabel("Graph mode").selectOption(mode);

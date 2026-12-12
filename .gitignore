@@ -12,3 +12,4 @@ test-results/
 *.tsbuildinfo
 benchmarks/.dist/
 scripts/**/.dist/
+/release/

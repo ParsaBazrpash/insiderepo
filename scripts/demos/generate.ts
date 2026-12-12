@@ -1,6 +1,7 @@
 import { execFile } from "node:child_process";
 import { existsSync } from "node:fs";
 import { mkdir, writeFile } from "node:fs/promises";
+import { createRequire } from "node:module";
 import path from "node:path";
 import { promisify } from "node:util";
 import {
@@ -355,6 +356,10 @@ async function main() {
   ].join("\n");
   await mkdir(path.dirname(output), { recursive: true });
   await writeFile(output, document, "utf8");
+  const prettier = createRequire(path.join(root, "package.json")).resolve(
+    "prettier/bin/prettier.cjs",
+  );
+  await run(process.execPath, [prettier, "--write", output], { cwd: root });
   process.stderr.write(`Wrote ${path.relative(root, output)}\n`);
 }
 

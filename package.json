@@ -11,7 +11,7 @@
   "scripts": {
     "bench": "tsup --config benchmarks/tsup.config.ts && node benchmarks/.dist/run.mjs",
     "build": "pnpm --filter @insiderepo/web build && pnpm --filter insiderepo build:cli",
-    "demos": "tsup --config scripts/demos/tsup.config.ts && node scripts/demos/.dist/generate.mjs && prettier --write docs/demos/README.md",
+    "demos": "tsup --config scripts/demos/tsup.config.ts && node scripts/demos/.dist/generate.mjs",
     "dev": "pnpm --filter @insiderepo/web dev",
     "e2e": "pnpm --filter @insiderepo/web build && playwright test",
     "format": "prettier --write .",

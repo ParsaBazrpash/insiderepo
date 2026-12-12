@@ -1,13 +1,15 @@
 # CLI and repository import
 
-The CLI package is verified from a local npm tarball and is **not published**. The intended post-release entry points are:
+The CLI package is verified from a local npm tarball and is **not published yet**. Until it is, run the built CLI from a source checkout (`node packages/cli/dist/index.js …`) or [install a local tarball](installation.md#install-a-local-tarball). The release candidate will be published under the `next` dist-tag, so the intended entry points are:
 
 ```text
-npx insiderepo
-npx insiderepo .
-npx insiderepo /path/to/repository
-npx insiderepo https://github.com/owner/repository
+npx insiderepo@next
+npx insiderepo@next .
+npx insiderepo@next /path/to/repository
+npx insiderepo@next https://github.com/owner/repository
 ```
+
+Use the explicit `@next` tag for release candidates so the command always resolves to the newest one.
 
 ## Commands
 
@@ -78,4 +80,4 @@ npm tarballs do not preserve symbolic links, and pnpm's isolated `node_modules` 
 
 Pass `--skip-build` to reuse an existing build.
 
-To release, bump `packages/cli/package.json`, update `CHANGELOG.md`, run `pnpm validate`, and publish only with product-owner approval.
+The current version is `0.1.0-rc.1`. Releases are published only by the manually triggered, approval-gated workflow described in [Releasing](releasing.md).

@@ -314,7 +314,7 @@ export function LandingPage() {
           <h2>Start with the repository you already have.</h2>
           <p>
             InsideRepo is currently an early alpha. Install from source with
-            Node.js 20.11+ and pnpm 11.
+            Node.js 22+ and pnpm 11.
           </p>
         </div>
         <div className="install-command">

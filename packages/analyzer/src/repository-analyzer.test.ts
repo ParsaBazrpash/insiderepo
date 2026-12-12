@@ -221,8 +221,7 @@ describe("repository static analysis", () => {
     );
     expect(methodsCall?.confidence).toBe("verified");
     expect(
-      graph.nodes.find((node) => node.id === methodsCall?.target)?.source
-        ?.file,
+      graph.nodes.find((node) => node.id === methodsCall?.target)?.source?.file,
     ).toBe("lib/utils.js");
   });
 
@@ -468,7 +467,8 @@ describe("repository static analysis", () => {
       "index.js": "module.exports = require('./lib/app');",
       "lib/app.js": "module.exports = function createApp() {};",
       "lib/util/index.js": "module.exports = {};",
-      "test/app.js": "const app = require('..');\nconst again = require('../');",
+      "test/app.js":
+        "const app = require('..');\nconst again = require('../');",
       "examples/basic/index.js":
         "const app = require('../..');\nconst util = require('../../lib/util/');",
     });
@@ -477,8 +477,7 @@ describe("repository static analysis", () => {
       ...new Set(
         graph.edges
           .filter(
-            (edge) =>
-              edge.kind === "imports" && edge.source === moduleId(file),
+            (edge) => edge.kind === "imports" && edge.source === moduleId(file),
           )
           .map((edge) => `${edge.target} ${edge.confidence}`),
       ),

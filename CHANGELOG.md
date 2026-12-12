@@ -1,8 +1,36 @@
 # Changelog
 
-All notable changes follow [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this project intends to use semantic versioning after its first release.
+All notable changes follow [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [semantic versioning](https://semver.org/spec/v2.0.0.html). Until `1.0.0`, minor versions may change the CLI and graph output; the graph `schemaVersion` changes only when the JSON contract changes.
 
 ## [Unreleased]
+
+## [0.1.0-rc.1]
+
+First public release candidate. Prepared on 2026-12-11; not yet published to npm. Release notes: [docs/release-notes/0.1.0-rc.1.md](docs/release-notes/0.1.0-rc.1.md).
+
+### Release preparation
+
+- Original demo repository in `examples/storefront`, with three API routes, a service layer, a three-module import cycle, tests, an unresolved import, and unsupported call shapes.
+- `pnpm demos` regenerates `docs/demos/README.md` from the built CLI and graph engine for the storefront demo, the circular fixture, and Express 5.1.0 downloaded from GitHub (`--offline` skips the download).
+- `pnpm media` regenerates the README screenshots, an animated PNG walkthrough, and a WebM recording with Playwright against the production build.
+- New documentation: getting started, installation, repository analysis, graph navigation, supported frameworks, privacy, troubleshooting, FAQ, extension development, performance, pre-release audit, and releasing. The README was rewritten with real captures.
+- Community files: issue forms, pull request template, Code of Conduct, contributor guide, and a list of good first issues and help-wanted work.
+- A manually triggered release workflow that verifies, packs, and checksums the package, then publishes only after approval in the `npm-release` environment.
+- The `insiderepo` package version is `0.1.0-rc.1`, with npm keywords, author, and repository directory metadata.
+
+### Changed in release preparation
+
+- Analysis version `0.4.0`. `require("..")` and `require("../")` resolve to the parent directory's `index` file. `require("./x").member`, called requires such as `require("debug")("app")`, and bare `require("./x")` statements now record `imports` edges. On Express 5.1.0, unresolved references fell from 190 to 93, and `lib/utils.js` went from 1 to 7 direct dependents.
+- Graph layout uses ELK `BRANDES_KOEPF` node placement instead of `NETWORK_SIMPLEX`. The 260-node Modules view of the 1,200-module synthetic repository went from 145 s to 1.5 s.
+- The map refits after mode changes and directory expansion.
+- CI uses `actions/checkout@v7`, `actions/setup-node@v7`, and `pnpm/action-setup@v6`, which run on Node 24.
+
+### Fixed in release preparation
+
+- The render benchmark reported zero long tasks because the reset step replaced the observed array.
+- Compare-mode summary lists overlapped, and onboarding reading-order labels were centred.
+- `packages/cli/README.md` and the landing page stated Node.js 20.11 instead of 22.
+- `docs/PERFORMANCE.md` and `docs/AUDIT.md` were linked but missing.
 
 ### Added
 
@@ -29,10 +57,10 @@ All notable changes follow [Keep a Changelog](https://keepachangelog.com/en/1.1.
 - Change-impact reports with direct and transitive dependents, evidence-bearing dependency paths, configurable depth, cycle handling, and related-test discovery.
 - Static call-path exploration from detected entry points and functions, including unresolved and unsupported call indicators.
 - Deterministic onboarding guides covering overview, entry points, modules, configuration, supported APIs, discoverable data-access imports, tests, and a suggested reading order.
-- Local Git revision comparison that archives and re-analyzes two commits without executing repository code.
+- Local Git revision comparison that reads two commits from Git object storage and re-analyzes them without executing repository code.
 - Indexed search across files, directories, symbols, modules, and API endpoints, with keyboard result navigation and graph focus.
 - Mermaid, SVG, PNG, and JSON export of the current filtered diagram selection.
-- Call diagnostics for unresolved imported or ambiguous callees and for call shapes the analyzer does not expand. Analysis version is `0.3.0`.
+- Call diagnostics for unresolved imported or ambiguous callees and for call shapes the analyzer does not expand.
 - CLI terminal progress that redraws one throttled status line on terminals and prints one line per phase when redirected; default-port fallback; help examples; and a browser-launch failure that warns instead of stopping the server.
 - Interactive GitHub imports are labeled `github.com/owner/repository@revision` in the workspace.
 - `pnpm package:test` now drives the installed tarball through invalid input, an occupied port, a real workspace launch, the loopback request guard, and SIGINT shutdown.
@@ -89,3 +117,7 @@ All notable changes follow [Keep a Changelog](https://keepachangelog.com/en/1.1.
 - Browser source previews and graph projections are intentionally bounded. Private GitHub authentication is not implemented.
 - Revision comparison needs a local Git repository. Downloaded GitHub snapshots and the bundled demo do not include history.
 - Diagram PNG export rasterizes the structural SVG. It is not a screenshot of the interactive ELK layout.
+- Calls through CommonJS re-export chains (`module.exports = require("./lib")`) are unresolved. `tsconfig` `extends` chains and the `package.json` `exports` map are not followed.
+- Graph layout runs on the browser's main thread; the 260-node level can block input for up to about 0.8 s.
+- `insiderepo open` analyzes twice, and there is no cache between runs.
+- Windows is not verified. CI runs on Linux only.
