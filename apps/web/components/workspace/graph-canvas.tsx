@@ -11,6 +11,7 @@ import {
   MiniMap,
   Position,
   ReactFlow,
+  useReactFlow,
   type Edge,
   type Node,
   type NodeChange,
@@ -43,6 +44,7 @@ type CanvasNodeData = Record<string, unknown> & {
 };
 
 const nodeTypes = { architectureNode: ArchitectureNode };
+const FIT_VIEW_OPTIONS = { padding: 0.24, maxZoom: 1.05 };
 
 export function GraphCanvas({
   projection,
@@ -239,7 +241,7 @@ export function GraphCanvas({
           edges={flowEdges}
           nodeTypes={nodeTypes}
           fitView
-          fitViewOptions={{ padding: 0.24, maxZoom: 1.05 }}
+          fitViewOptions={FIT_VIEW_OPTIONS}
           minZoom={0.15}
           maxZoom={2}
           nodesDraggable
@@ -258,6 +260,7 @@ export function GraphCanvas({
             size={1}
             color="var(--canvas-dot)"
           />
+          <FitViewOnLayout layout={positioned} />
           <Controls position="bottom-left" showInteractive={false} />
           <MiniMap
             pannable
@@ -289,6 +292,19 @@ export function GraphCanvas({
       )}
     </div>
   );
+}
+
+// Mode switches and directory expansion produce a new layout whose bounds
+// differ from the previous viewport. Selection alone keeps the user's pan.
+function FitViewOnLayout({ layout }: { layout: unknown }) {
+  const { fitView } = useReactFlow();
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => {
+      void fitView(FIT_VIEW_OPTIONS);
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [fitView, layout]);
+  return null;
 }
 
 function ArchitectureNode({ data, selected }: NodeProps<Node<CanvasNodeData>>) {

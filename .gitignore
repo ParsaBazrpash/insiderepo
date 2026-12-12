@@ -11,3 +11,4 @@ playwright-report/
 test-results/
 *.tsbuildinfo
 benchmarks/.dist/
+scripts/**/.dist/

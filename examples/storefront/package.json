@@ -1,0 +1,19 @@
+{
+  "name": "storefront-demo",
+  "private": true,
+  "description": "Original InsideRepo demonstration repository. It is analyzed statically and is never installed, built, or run.",
+  "license": "MIT",
+  "scripts": {
+    "dev": "next dev",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "next": "^16.0.0",
+    "pg": "^8.13.0",
+    "react": "^19.0.0",
+    "zod": "^4.0.0"
+  },
+  "devDependencies": {
+    "vitest": "^4.0.0"
+  }
+}

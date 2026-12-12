@@ -187,6 +187,45 @@ describe("repository static analysis", () => {
     ).toBe(true);
   });
 
+  it("records require member access, called requires, and bare requires as imports", async () => {
+    const root = await temporaryRepository({
+      "package.json": JSON.stringify({ dependencies: { debug: "4.0.0" } }),
+      "lib/utils.js":
+        "exports.methods = function methods() {};\nexports.etag = function etag() {};",
+      "lib/setup.js": "module.exports = {};",
+      "lib/app.js": [
+        "var methods = require('./utils').methods;",
+        "var log = require('debug')('app');",
+        "require('./setup');",
+        "function init() { methods(); }",
+        "module.exports = init;",
+      ].join("\n"),
+    });
+    const graph = await analyzeRepository(root);
+    const imports = graph.edges
+      .filter(
+        (edge) =>
+          edge.kind === "imports" && edge.source === moduleId("lib/app.js"),
+      )
+      .map((edge) => `${edge.target} ${edge.confidence}`)
+      .sort();
+    expect(imports).toEqual([
+      "external:debug verified",
+      "module:lib/setup.js verified",
+      "module:lib/utils.js verified",
+    ]);
+    const methodsCall = graph.edges.find(
+      (edge) =>
+        edge.kind === "calls" &&
+        graph.nodes.find((node) => node.id === edge.source)?.name === "init",
+    );
+    expect(methodsCall?.confidence).toBe("verified");
+    expect(
+      graph.nodes.find((node) => node.id === methodsCall?.target)?.source
+        ?.file,
+    ).toBe("lib/utils.js");
+  });
+
   it("detects workspaces and resolves workspace package imports", async () => {
     const graph = await analyzeRepository(fixture("monorepo"));
     expect(graph.repository.isMonorepo).toBe(true);
@@ -416,6 +455,39 @@ describe("repository static analysis", () => {
         "external-package",
     );
     expect(zod?.confidence).not.toBe("unresolved");
+    expect(
+      graph.diagnostics.some(
+        (diagnostic) => diagnostic.code === "module-unresolved",
+      ),
+    ).toBe(false);
+  });
+
+  it("resolves parent-directory and trailing-slash imports to index files", async () => {
+    const root = await temporaryRepository({
+      "package.json": JSON.stringify({ main: "index.js" }),
+      "index.js": "module.exports = require('./lib/app');",
+      "lib/app.js": "module.exports = function createApp() {};",
+      "lib/util/index.js": "module.exports = {};",
+      "test/app.js": "const app = require('..');\nconst again = require('../');",
+      "examples/basic/index.js":
+        "const app = require('../..');\nconst util = require('../../lib/util/');",
+    });
+    const graph = await analyzeRepository(root);
+    const targetsOf = (file: string) => [
+      ...new Set(
+        graph.edges
+          .filter(
+            (edge) =>
+              edge.kind === "imports" && edge.source === moduleId(file),
+          )
+          .map((edge) => `${edge.target} ${edge.confidence}`),
+      ),
+    ];
+    expect(targetsOf("test/app.js")).toEqual(["module:index.js verified"]);
+    expect(targetsOf("examples/basic/index.js")).toEqual([
+      "module:index.js verified",
+      "module:lib/util/index.js verified",
+    ]);
     expect(
       graph.diagnostics.some(
         (diagnostic) => diagnostic.code === "module-unresolved",

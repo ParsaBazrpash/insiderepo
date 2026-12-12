@@ -144,26 +144,31 @@ function resolveFile(
   candidateInput: string,
   files: ReadonlySet<string>,
 ): string | undefined {
-  const candidate = toPosixPath(path.posix.normalize(candidateInput)).replace(
-    /^\.\//,
-    "",
-  );
+  const normalized = toPosixPath(path.posix.normalize(candidateInput))
+    .replace(/^\.\//, "")
+    .replace(/\/+$/, "");
+  // `require("..")` from a top-level directory names the repository root.
+  const candidate = normalized === "." ? "" : normalized;
   const extension = path.posix.extname(candidate);
   const withoutExtension = extension
     ? candidate.slice(0, -extension.length)
     : candidate;
-  const directCandidates = extension
-    ? [
-        candidate,
-        ...SOURCE_EXTENSIONS.map(
-          (sourceExtension) => `${withoutExtension}${sourceExtension}`,
-        ),
-      ]
-    : SOURCE_EXTENSIONS.map(
-        (sourceExtension) => `${candidate}${sourceExtension}`,
-      );
-  const indexCandidates = SOURCE_EXTENSIONS.map(
-    (sourceExtension) => `${candidate}/index${sourceExtension}`,
+  const directCandidates = !candidate
+    ? []
+    : extension
+      ? [
+          candidate,
+          ...SOURCE_EXTENSIONS.map(
+            (sourceExtension) => `${withoutExtension}${sourceExtension}`,
+          ),
+        ]
+      : SOURCE_EXTENSIONS.map(
+          (sourceExtension) => `${candidate}${sourceExtension}`,
+        );
+  const indexCandidates = SOURCE_EXTENSIONS.map((sourceExtension) =>
+    candidate
+      ? `${candidate}/index${sourceExtension}`
+      : `index${sourceExtension}`,
   );
   return [...directCandidates, ...indexCandidates].find((value) =>
     files.has(value),

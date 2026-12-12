@@ -2083,6 +2083,25 @@ a {
   grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
   gap: 10px;
 }
+.compare-summary section {
+  align-content: start;
+  min-width: 0;
+}
+.compare-summary h3 span {
+  color: var(--text-muted);
+  font-weight: 500;
+}
+.compare-summary li {
+  display: block;
+  color: var(--text-secondary);
+  font: 11px/1.45 var(--font-mono);
+  overflow-wrap: anywhere;
+}
+.reading-order button {
+  justify-self: start;
+  text-align: left;
+  font-weight: 600;
+}
 .compare-canvas {
   height: 460px;
   min-height: 320px;

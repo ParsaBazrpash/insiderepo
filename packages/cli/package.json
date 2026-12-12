@@ -1,12 +1,29 @@
 {
   "name": "insiderepo",
-  "version": "0.1.0",
+  "version": "0.1.0-rc.1",
   "private": false,
   "description": "Local-first architecture exploration for JavaScript and TypeScript repositories.",
+  "keywords": [
+    "architecture",
+    "dependency-graph",
+    "static-analysis",
+    "codebase-visualization",
+    "call-graph",
+    "circular-dependencies",
+    "change-impact",
+    "typescript",
+    "javascript",
+    "nextjs",
+    "express",
+    "cli",
+    "local-first"
+  ],
+  "author": "Parsa Bazrpash Amalgar",
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/ParsaBazrpash/insiderepo.git"
+    "url": "git+https://github.com/ParsaBazrpash/insiderepo.git",
+    "directory": "packages/cli"
   },
   "homepage": "https://github.com/ParsaBazrpash/insiderepo#readme",
   "bugs": {

@@ -111,6 +111,7 @@ export async function analyzeTypeScriptRepository(
   const pendingReExports: PendingReExport[] = [];
   const pendingRouteHandlers: PendingRouteHandler[] = [];
   const nextRouteFiles: { filePath: string; moduleId: string }[] = [];
+  const registeredRequires = new WeakSet<ts.CallExpression>();
   const nextAppRoots = nextApplicationRoots(detection);
   const maxFileBytes =
     options.limits?.maxFileBytes ?? DEFAULT_SOURCE_FILE_BYTES;
@@ -562,6 +563,7 @@ export async function analyzeTypeScriptRepository(
               evidence,
             });
           else if (isRequireCall(node.right)) {
+            registeredRequires.add(node.right);
             const argument = node.right.arguments[0];
             if (argument && ts.isStringLiteralLike(argument))
               addModuleRelationship(
@@ -649,7 +651,24 @@ export async function analyzeTypeScriptRepository(
             });
           }
         } else if (isRequireCall(node)) {
-          // The containing variable declaration registers this relationship and binding.
+          // Declarations and `module.exports =` register their own requires
+          // with bindings; any other literal require is still a dependency.
+          const argument = node.arguments[0];
+          if (
+            !registeredRequires.has(node) &&
+            argument &&
+            ts.isStringLiteralLike(argument)
+          ) {
+            registeredRequires.add(node);
+            addModuleRelationship(
+              moduleId,
+              filePath,
+              argument.text,
+              "imports",
+              argument,
+              sourceFile,
+            );
+          }
         } else {
           registerCall(
             node,
@@ -734,7 +753,32 @@ export async function analyzeTypeScriptRepository(
     const functions = new Map<ts.VariableDeclaration, string>();
     for (const declaration of node.declarationList.declarations) {
       const initializer = declaration.initializer;
+      if (
+        initializer &&
+        ts.isPropertyAccessExpression(initializer) &&
+        isRequireCall(initializer.expression)
+      ) {
+        const required = initializer.expression;
+        registeredRequires.add(required);
+        const argument = required.arguments[0];
+        if (argument && ts.isStringLiteralLike(argument)) {
+          const resolution = addModuleRelationship(
+            moduleId,
+            filePath,
+            argument.text,
+            "imports",
+            argument,
+            sourceFile,
+          );
+          if (ts.isIdentifier(declaration.name))
+            fileSymbols.imports.set(declaration.name.text, {
+              resolution,
+              importedName: initializer.name.text,
+            });
+        }
+      }
       if (initializer && isRequireCall(initializer)) {
+        registeredRequires.add(initializer);
         const argument = initializer.arguments[0];
         if (argument && ts.isStringLiteralLike(argument)) {
           const resolution = addModuleRelationship(
