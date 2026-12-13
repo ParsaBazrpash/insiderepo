@@ -167,7 +167,7 @@ InsideRepo prefers saying "unresolved" over guessing. That means:
 - **Framework coverage.** Next.js and conventional Express routers are recognized; custom wrappers may not be. `tsconfig` `extends` chains are not followed.
 - **Bounded views.** Large graphs are capped at 70, 140, or 260 nodes per view; source previews cover up to 200 files and 2.5 MB per analysis. Layout runs on the browser's main thread, so the 260-node level can block input for up to about 0.8 s ([measurements](docs/PERFORMANCE.md)).
 - **The workspace analyzes twice.** `insiderepo open` analyzes once in the CLI and again in the workspace server. Caching is planned.
-- **Platforms.** Verified on macOS and on Linux in CI. Windows has not been verified yet.
+- **Platforms.** Verified on macOS and on Linux in CI. Windows package verification is configured in CI but must pass on the release commit before Windows is described as verified.
 - **GitHub import** supports public repositories within a 30 MB download, 150 MB extracted size, and 25,000 entries. Private repositories are not supported.
 
 The full list lives in [docs/troubleshooting.md](docs/troubleshooting.md#known-limitations) and [CHANGELOG.md](CHANGELOG.md).
@@ -179,7 +179,7 @@ The full list lives in [docs/troubleshooting.md](docs/troubleshooting.md#known-l
 - [x] Local CLI and self-contained npm package (verified locally, not yet published)
 - [ ] First npm release (`0.1.0-rc.1`, awaiting maintainer approval)
 - [ ] Analysis caching so `insiderepo open` analyzes once
-- [ ] Windows verification in CI
+- [ ] Observe Windows package verification passing on the release commit
 - [ ] URL-addressable selection and filters for shareable views
 - [ ] Additional language adapters, driven by contributors and evidence
 

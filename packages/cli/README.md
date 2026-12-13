@@ -70,3 +70,5 @@ JavaScript (`.js`, `.jsx`, `.mjs`, `.cjs`) and TypeScript (`.ts`, `.tsx`, `.mts`
 - [Issues](https://github.com/ParsaBazrpash/insiderepo/issues)
 
 MIT licensed.
+
+Third-party runtime licenses and notices are included in `THIRD_PARTY_NOTICES.md` in the npm package.

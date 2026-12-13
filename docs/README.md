@@ -28,6 +28,7 @@ InsideRepo turns a JavaScript or TypeScript repository into an interactive, evid
 | [Testing strategy](../TESTING.md)                   | Test layers, fixtures, browser and accessibility checks             |
 | [Performance](PERFORMANCE.md)                       | Benchmark method and measured results                               |
 | [Pre-release audit](AUDIT.md)                       | Security, correctness, and performance findings fixed before launch |
+| [Phase 10 release readiness](release-readiness.md)  | Package, platform, license, security, blocker, and command audit    |
 | [Releasing](releasing.md)                           | Versioning, release workflow, approvals, and the checklist          |
 | [Release notes](release-notes/0.1.0-rc.1.md)        | What is in `0.1.0-rc.1`, where it was verified, and its limits      |
 | [Good first issues](community/good-first-issues.md) | Real, scoped tasks for new contributors                             |

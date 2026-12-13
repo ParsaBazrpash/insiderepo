@@ -9,7 +9,7 @@
 | Git         | Any recent version (optional) | Only needed for revision comparison of local repositories.                     |
 | Browser     | A current evergreen browser   | Automated tests run in Chromium on desktop and mobile viewports only.          |
 
-Platform status: macOS is verified locally and Linux runs the full validation suite in CI. Windows has not been verified yet; see [Troubleshooting](troubleshooting.md#windows).
+Platform status: macOS is verified locally and Linux runs the full validation suite in CI. Windows package verification is configured but must pass on the release commit before Windows is described as verified; see [Troubleshooting](troubleshooting.md#windows).
 
 ## From npm
 

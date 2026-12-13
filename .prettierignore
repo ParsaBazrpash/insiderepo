@@ -8,3 +8,4 @@ benchmarks/results
 tests/fixtures/malformed-source/src/broken.ts
 scripts/**/.dist
 /release
+packages/cli/THIRD_PARTY_NOTICES.md

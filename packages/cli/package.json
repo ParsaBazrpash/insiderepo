@@ -30,7 +30,9 @@
     "url": "https://github.com/ParsaBazrpash/insiderepo/issues"
   },
   "publishConfig": {
-    "access": "public"
+    "access": "public",
+    "provenance": true,
+    "registry": "https://registry.npmjs.org/"
   },
   "engines": {
     "node": ">=22.0.0"
@@ -45,11 +47,12 @@
   "files": [
     "dist",
     "README.md",
-    "LICENSE"
+    "LICENSE",
+    "THIRD_PARTY_NOTICES.md"
   ],
   "scripts": {
     "build": "pnpm --filter @insiderepo/web build && pnpm run build:cli",
-    "build:cli": "tsup && node scripts/package-web.mjs",
+    "build:cli": "tsup && node scripts/package-web.mjs && node scripts/generate-third-party-notices.mjs",
     "lint": "eslint .",
     "prepack": "pnpm run build",
     "smoke": "node dist/index.js --version && node dist/index.js export ../../tests/fixtures/simple-typescript --output .smoke-graph.json --stats && node -e \"require('node:fs').rmSync('.smoke-graph.json')\"",

@@ -1,6 +1,6 @@
 # Task tracker
 
-Updated: 2026-12-11
+Updated: 2026-12-13
 
 ## Completed
 
@@ -39,6 +39,7 @@ Updated: 2026-12-11
 
 - [x] Milestone 7 launch preparation: original storefront demo repository, reproducible `pnpm demos` output including Express 5.1.0, real screenshots and an animated walkthrough via `pnpm media`, rewritten README, full documentation set, community templates and Code of Conduct, good-first-issue list, `0.1.0-rc.1` version and release notes, an approval-gated release workflow, and launch drafts.
 - [x] Improve CommonJS analysis (parent-directory, member, called, and bare requires; analysis version `0.4.0`) and fix the 145-second ELK layout at 260 nodes.
+- [x] Phase 10 release preparation: current npm-name check, metadata/content audit, Node 22 build target, clean install/uninstall verification, cross-platform compatibility CI, provenance-capable token/OIDC release paths, generated third-party notices, dependency/security report, rollback procedure, and exact release commands in `docs/release-readiness.md`.
 
 ## Awaiting product-owner approval
 
@@ -46,11 +47,13 @@ Updated: 2026-12-11
 - [ ] Repository settings: enable private vulnerability reporting (required by `SECURITY.md`), create the `npm-release` environment with required reviewers and the `NPM_TOKEN` secret, add a description and topics, and create the `triage`, `analysis`, `good first issue`, and `help wanted` labels.
 - [ ] Add a Code of Conduct enforcement contact to `CODE_OF_CONDUCT.md`.
 - [ ] Approve and post launch announcements from [docs/launch/drafts.md](docs/launch/drafts.md).
+- [ ] Observe the new macOS Node 22, Windows Node 22, and Linux Node 24/26 package compatibility jobs passing on the release commit; do not describe Windows as verified before then.
+- [ ] Approve the bundled-dependency license inventory, especially EPL-2.0 and CC-BY-4.0 obligations.
 
 ## Next — distribution and workflows
 
 - [ ] Add analysis-version/content-fingerprint caching with explicit invalidation, so `insiderepo open` does not analyze twice (once in the CLI, once in the workspace server).
-- [ ] Verify the packed CLI on Windows. macOS is verified locally and Linux runs `pnpm package:test` in CI; Windows needs a CI job plus a Ctrl+C shutdown check, because Node's Windows `SIGINT` emulation terminates the process instead of signaling it.
+- [ ] Create a separate static public website (or explicit restricted public mode) before deploying. The loopback-only `apps/web` workspace must not be deployed as the public site.
 - [ ] Add optional persistent import caching with explicit invalidation.
 - [ ] Add URL-addressable selection and filter state.
 - [ ] Resolve calls through CommonJS re-export chains (`module.exports = require(...)`); follow `tsconfig` `extends` and the `package.json` `exports` map.

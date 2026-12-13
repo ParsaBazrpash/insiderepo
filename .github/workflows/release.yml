@@ -22,6 +22,12 @@ on:
         required: true
         default: true
         type: boolean
+      authentication:
+        description: "npm authentication (token is required for the first publish)"
+        required: true
+        default: token
+        type: choice
+        options: [trusted-publishing, token]
 
 permissions:
   contents: read
@@ -100,12 +106,21 @@ jobs:
           path: release
       - uses: actions/setup-node@v7
         with:
-          node-version: 22
+          node-version: 24
           registry-url: https://registry.npmjs.org
+          package-manager-cache: false
       - name: Verify checksum
         working-directory: release
         run: sha256sum --check "${{ needs.verify.outputs.tarball }}.sha256"
-      - name: Publish
+      - name: Publish with npm trusted publishing
+        if: ${{ inputs.authentication == 'trusted-publishing' }}
+        working-directory: release
+        env:
+          DIST_TAG: ${{ inputs.dist-tag }}
+          TARBALL: ${{ needs.verify.outputs.tarball }}
+        run: npm publish "$TARBALL" --tag "$DIST_TAG" --access public --provenance
+      - name: Publish first release with a granular token
+        if: ${{ inputs.authentication == 'token' }}
         working-directory: release
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}

@@ -4,6 +4,15 @@ All notable changes follow [Keep a Changelog](https://keepachangelog.com/en/1.1.
 
 ## [Unreleased]
 
+### Release preparation
+
+- Added the Phase 10 release-readiness audit, exact publish/release/verification commands, rollback procedure, and an explicit public-website deployment blocker.
+- CI now verifies the packed CLI on macOS and Windows with Node 22 and on Linux with Node 24 and 26, in addition to the full Linux/Node 22 validation job.
+- The local package test now uses an isolated npm cache, verifies a clean `npm uninstall`, and rejects source maps, declarations, and test directories in the tarball.
+- The CLI is compiled for Node 22, matching its engine requirement. Package metadata now pins the npm registry and enables provenance.
+- The package build generates and ships a third-party dependency/license inventory with license texts. The 2026-12-13 production audit reported no known npm advisories.
+- The release workflow supports a short-lived granular token for the first publish and tokenless npm trusted publishing for subsequent releases.
+
 ## [0.1.0-rc.1]
 
 First public release candidate. Prepared on 2026-12-11; not yet published to npm. Release notes: [docs/release-notes/0.1.0-rc.1.md](docs/release-notes/0.1.0-rc.1.md).

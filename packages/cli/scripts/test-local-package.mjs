@@ -1,5 +1,5 @@
 import { Buffer } from "node:buffer";
-import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { access, mkdtemp, readFile, rm } from "node:fs/promises";
 import { setTimeout } from "node:timers";
 import { connect, createServer } from "node:net";
 import os from "node:os";
@@ -21,6 +21,7 @@ const skipBuild = process.argv.includes("--skip-build");
 const temporaryDirectory = await mkdtemp(
   path.join(os.tmpdir(), "insiderepo-package-test-"),
 );
+const npmCache = path.join(temporaryDirectory, "npm-cache");
 
 try {
   if (!skipBuild)
@@ -35,6 +36,8 @@ try {
       "--json",
       "--pack-destination",
       temporaryDirectory,
+      "--cache",
+      npmCache,
     ],
     { cwd: cliRoot },
   );
@@ -45,7 +48,15 @@ try {
   const tarball = path.join(temporaryDirectory, packResult[0].filename);
   await run(
     packageManager("npm"),
-    ["install", "--ignore-scripts", "--no-audit", "--no-fund", tarball],
+    [
+      "install",
+      "--ignore-scripts",
+      "--no-audit",
+      "--no-fund",
+      "--cache",
+      npmCache,
+      tarball,
+    ],
     { cwd: temporaryDirectory },
   );
   const executable = path.join(
@@ -122,6 +133,28 @@ try {
 
   await verifyInteractiveLaunch(executable);
   step("interactive launch, loopback guard, and clean shutdown");
+
+  await run(
+    packageManager("npm"),
+    [
+      "uninstall",
+      "--ignore-scripts",
+      "--no-audit",
+      "--no-fund",
+      "--cache",
+      npmCache,
+      "insiderepo",
+    ],
+    { cwd: temporaryDirectory },
+  );
+  try {
+    await access(executable);
+    throw new Error("npm uninstall left the insiderepo executable installed.");
+  } catch (error) {
+    if (error instanceof Error && error.message.includes("left the"))
+      throw error;
+  }
+  step("clean uninstall");
 
   process.stdout.write(`Verified local package ${path.basename(tarball)}\n`);
 } finally {
@@ -209,7 +242,11 @@ async function verifyInteractiveLaunch(executable) {
     child.kill("SIGKILL");
     throw new Error("Interactive launch did not stop after SIGINT.");
   }
-  if (result.code !== 0)
+  const cleanWindowsInterrupt =
+    process.platform === "win32" &&
+    result.code === null &&
+    result.signal === "SIGINT";
+  if (result.code !== 0 && !cleanWindowsInterrupt)
     throw new Error(
       `Interactive launch exited with ${result.code ?? result.signal}.\n${stderr}`,
     );
@@ -248,6 +285,7 @@ function assertPackageContents(files) {
     "package.json",
     "README.md",
     "LICENSE",
+    "THIRD_PARTY_NOTICES.md",
     "dist/index.js",
     "dist/app/apps/web/server.js",
   ])
@@ -258,7 +296,10 @@ function assertPackageContents(files) {
       /(^|\/)\.env(\.|$)/.test(file) ||
       file.startsWith("src/") ||
       file.endsWith(".test.ts") ||
-      file.includes("/.next/cache/"),
+      file.includes("/.next/cache/") ||
+      file.endsWith(".map") ||
+      file.endsWith(".d.ts") ||
+      /(^|\/)(__tests__|tests?)(\/|$)/i.test(file),
   );
   if (forbidden.length > 0)
     throw new Error(

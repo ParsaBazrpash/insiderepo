@@ -21,10 +21,10 @@ Two other versions are independent of the package version:
 These steps need repository-admin or npm-account access and are not automated:
 
 1. **npm account.** Sign in to npm with two-factor authentication and confirm the `insiderepo` package name is still available (`npm view insiderepo` returns 404 for an unclaimed name).
-2. **Token.** Create a granular access token with read and write access limited to the `insiderepo` package, or to all packages for the first publish, since the package does not exist yet. Give it a short expiry.
+2. **First-publish token.** Create a granular access token with read and write access limited to `insiderepo`, or to all packages for the first publish because the package does not exist yet. Require 2FA, allow CI bypass only for this token, and give it the shortest practical expiry.
 3. **GitHub environment.** Do this before the first non-dry run: if a workflow references an environment that does not exist, GitHub creates it with no protection rules. In _Settings → Environments_, create `npm-release`. Add yourself, and any co-maintainer, as **required reviewers**, enable _Prevent self-review_ if there is more than one maintainer, and restrict deployment branches to `main`.
 4. **Secret.** Add the token as the environment secret `NPM_TOKEN` in `npm-release`, not as a repository secret.
-5. **After the first publish (recommended).** Configure npm [trusted publishing](https://docs.npmjs.com/trusted-publishers) for `ParsaBazrpash/insiderepo` and `.github/workflows/release.yml`, then delete the `NPM_TOKEN` secret and revoke the token. The workflow already requests `id-token: write`.
+5. **Immediately after the first publish.** Configure npm [trusted publishing](https://docs.npmjs.com/trusted-publishers) for GitHub user `ParsaBazrpash`, repository `insiderepo`, workflow `release.yml`, and environment `npm-release`. Allow direct `npm publish`. Run the next release with `authentication=trusted-publishing`, then delete `NPM_TOKEN`, revoke the token, and configure npm to disallow token-based publishing. The publish job uses Node 24, requests `id-token: write`, and emits provenance.
 
 ## Release checklist
 
@@ -41,6 +41,8 @@ Before starting the workflow:
 - [ ] `pnpm demos` and `pnpm media` were re-run if analysis or UI output changed, and the results are committed.
 - [ ] README badges, links, and install commands are correct, and every relative Markdown link resolves.
 - [ ] No secrets or credentials in the packed tarball (`npm pack --dry-run` in `packages/cli`).
+- [ ] The production dependency/security report in [release-readiness.md](release-readiness.md) was regenerated or reviewed against the release lockfile.
+- [ ] The package compatibility jobs pass on Linux Node 22/24/26, macOS Node 22, and Windows Node 22.
 - [ ] Publish only the tarball built by the workflow. Next.js writes the build machine's absolute checkout path into `dist/app/apps/web/server.js`, so a locally built tarball would expose a local username. The CI build contains only `/home/runner/…`.
 
 ## Publishing
@@ -48,7 +50,8 @@ Before starting the workflow:
 1. Run the workflow in dry-run mode first. It installs from the lockfile, runs `pnpm validate`, checks the version, dist-tag, and changelog, packs the tarball, and uploads it with a SHA-256 checksum as the `npm-package` artifact:
 
    ```bash
-   gh workflow run release.yml -f version=0.1.0-rc.1 -f dist-tag=next -f dry-run=true
+   gh workflow run release.yml -f version=0.1.0-rc.1 -f dist-tag=next \
+     -f dry-run=true -f authentication=token
    ```
 
    Or use _Actions → Release → Run workflow_ in the GitHub UI.
@@ -62,10 +65,11 @@ Before starting the workflow:
    npx insiderepo /path/to/some/repository
    ```
 
-3. Run the workflow again with `dry-run=false`. The `publish` job waits for a required reviewer to approve the `npm-release` environment, then verifies the checksum and runs `npm publish --tag next --access public --provenance`.
+3. For the first release, run the workflow again with `dry-run=false` and `authentication=token`. The publish job waits for a required reviewer, verifies the checksum, and publishes with provenance. For every release after trusted publishing is configured, pass `authentication=trusted-publishing` instead; that path has no npm token.
 
    ```bash
-   gh workflow run release.yml -f version=0.1.0-rc.1 -f dist-tag=next -f dry-run=false
+   gh workflow run release.yml -f version=0.1.0-rc.1 -f dist-tag=next \
+     -f dry-run=false -f authentication=token
    ```
 
 4. Tag the released commit and create a GitHub release, marked as a pre-release for release candidates:
@@ -81,7 +85,10 @@ Before starting the workflow:
 
    ```bash
    npm view insiderepo@next version
-   npx insiderepo@next --version
+   npm view insiderepo@next dist.integrity dist.tarball
+   npm exec --yes --package=insiderepo@next -- insiderepo --version
+   npm exec --yes --package=insiderepo@next -- insiderepo analyze /path/to/fixture > graph.json
+   node -e 'const g=require("./graph.json"); if(g.schemaVersion!=="1.0.0") process.exit(1)'
    ```
 
 6. Open a new empty `## [Unreleased]` section in `CHANGELOG.md` if one is not already there.
@@ -91,3 +98,19 @@ Before starting the workflow:
 - **The workflow fails before publishing.** Nothing was published. Fix the problem on `main` and rerun.
 - **A bad version was published.** npm versions cannot be reused. Deprecate it with `npm deprecate insiderepo@<version> "<reason>"`, point the dist-tag at the previous good version with `npm dist-tag add insiderepo@<good> next`, then publish a fixed version. `npm unpublish` is limited to 72 hours and should be a last resort.
 - **A token leaked.** Revoke it on npmjs.com immediately, remove the `NPM_TOKEN` secret, and review the package's recent versions.
+- **A release introduced a severe regression.** Do not reuse the version. Deprecate it, restore the previous `next`/`latest` dist-tag, publish a fixed version, and add a GitHub release note that points users to the replacement.
+
+## Public website deployment
+
+The repository does not currently contain a deployable public website. `apps/web` is the loopback-only product workspace: its analysis routes intentionally reject non-loopback hosts, while the landing page sends visitors into that workspace. Deploying it to a public host would advertise an interaction that returns `403` and would weaken the product's local-first boundary if the guard were bypassed.
+
+Create a separate static marketing build (or an explicit public mode that removes local-path controls and analysis routes) before running any production deployment command. The expected command contract, once that target exists, is:
+
+```bash
+pnpm --filter @insiderepo/site build
+npx vercel link --project insiderepo
+npx vercel deploy --prod
+curl --fail --show-error --location https://<public-host>/
+```
+
+These commands are instructions only. Do not run them until the public-site target, hostname, provider project, and deployment approval exist.

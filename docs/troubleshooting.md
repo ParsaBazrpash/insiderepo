@@ -52,7 +52,7 @@ Error messages below are quoted from the CLI and the workspace. If your problem 
 
 ## Windows
 
-Windows has not been verified yet. The CLI uses fixed platform commands to open a browser and normalizes paths to POSIX form internally, but nothing has been tested end-to-end on Windows, and CI runs only on Linux. Reports, and help adding a Windows CI job, are welcome. See the [good first issues](community/good-first-issues.md).
+Windows package verification is configured in CI but has not yet been observed passing on the release commit. The job installs the packed tarball, exercises the CLI and workspace, checks interrupt shutdown, and uninstalls it. Until it passes, Windows remains unverified.
 
 ## Known limitations
 
