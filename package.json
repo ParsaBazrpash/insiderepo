@@ -16,6 +16,7 @@
     "e2e": "pnpm --filter @insiderepo/web build && playwright test",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
+    "growth:demos": "node scripts/growth/generate-breakdowns.mjs",
     "lint": "pnpm -r --if-present lint",
     "media": "playwright test --config scripts/media/playwright.config.ts",
     "package:test": "node packages/cli/scripts/test-local-package.mjs",

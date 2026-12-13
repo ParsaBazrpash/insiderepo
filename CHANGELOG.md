@@ -4,6 +4,13 @@ All notable changes follow [Keep a Changelog](https://keepachangelog.com/en/1.1.
 
 ## [Unreleased]
 
+### Developer relations
+
+- Added `MARKETING.md` with launch assets, verified positioning, platform-specific materials, community-rule safeguards, founder-only Show HN facts, and ten problem-led technical content concepts.
+- Added `GROWTH.md` with an actual zero-star pre-launch baseline, explicitly labelled goals and planning ranges, ethical measurement, a 30-day calendar, and milestone plans for 100, 500, and 1,000 genuine stars.
+- Added a reproducible 18-second product recording, wide and square social previews, refreshed product screenshots, and a generator for pinned architecture breakdowns of Express, Axios, Zod, Commander.js, and Chalk.
+- Optimized the README around concrete developer questions, real media, and the five-repository evidence report.
+
 ### Release preparation
 
 - Added the Phase 10 release-readiness audit, exact publish/release/verification commands, rollback procedure, and an explicit public-website deployment blocker.

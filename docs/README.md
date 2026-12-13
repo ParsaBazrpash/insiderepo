@@ -4,18 +4,19 @@ InsideRepo turns a JavaScript or TypeScript repository into an interactive, evid
 
 ## Use InsideRepo
 
-| Guide                                           | What it covers                                                                    |
-| ----------------------------------------------- | --------------------------------------------------------------------------------- |
-| [Getting started](getting-started.md)           | A first ten-minute session with the bundled demo repository                       |
-| [Installation](installation.md)                 | Requirements, source install, local tarball install, and the upcoming npm package |
-| [CLI reference](CLI.md)                         | Commands, options, exit codes, output streams, and safety limits                  |
-| [Repository analysis](repository-analysis.md)   | What is analyzed, exclusions, limits, confidence, and the graph JSON              |
-| [Graph navigation](graph-navigation.md)         | Modes, the inspector, search, filters, keyboard shortcuts, and exports            |
-| [Supported frameworks](supported-frameworks.md) | Exact language, module, resolution, and framework rules                           |
-| [Privacy](privacy.md)                           | What stays local, the single network request, and the threat model                |
-| [Troubleshooting](troubleshooting.md)           | Common errors, their causes, and fixes, plus known limitations                    |
-| [FAQ](faq.md)                                   | Short answers to common questions                                                 |
-| [Reproducible demos](demos/README.md)           | Real output for architecture, dependencies, impact, call paths, and cycles        |
+| Guide                                                     | What it covers                                                                    |
+| --------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| [Getting started](getting-started.md)                     | A first ten-minute session with the bundled demo repository                       |
+| [Installation](installation.md)                           | Requirements, source install, local tarball install, and the upcoming npm package |
+| [CLI reference](CLI.md)                                   | Commands, options, exit codes, output streams, and safety limits                  |
+| [Repository analysis](repository-analysis.md)             | What is analyzed, exclusions, limits, confidence, and the graph JSON              |
+| [Graph navigation](graph-navigation.md)                   | Modes, the inspector, search, filters, keyboard shortcuts, and exports            |
+| [Supported frameworks](supported-frameworks.md)           | Exact language, module, resolution, and framework rules                           |
+| [Privacy](privacy.md)                                     | What stays local, the single network request, and the threat model                |
+| [Troubleshooting](troubleshooting.md)                     | Common errors, their causes, and fixes, plus known limitations                    |
+| [FAQ](faq.md)                                             | Short answers to common questions                                                 |
+| [Reproducible demos](demos/README.md)                     | Real output for architecture, dependencies, impact, call paths, and cycles        |
+| [Five public repositories](demos/popular-repositories.md) | Pinned architecture breakdowns of Express, Axios, Zod, Commander.js, and Chalk    |
 
 ## Build and extend InsideRepo
 

@@ -3,6 +3,8 @@
 > [!IMPORTANT]
 > **Drafts only. Nothing here has been posted.** Each post needs the product owner's approval before publishing. Post only after `0.1.0-rc.1` is on npm, or change the install line to the source instructions. Post from a personal account that clearly identifies the author as the maintainer. Do not ask for upvotes, stars, or coordinated engagement, and do not post the same text to many communities at once.
 
+The maintained launch source is now [`MARKETING.md`](../../MARKETING.md). It includes current rule checks, additional platforms, real launch assets, and a 30-day plan in [`GROWTH.md`](../../GROWTH.md). These older drafts remain for history; use the maintained kit for approval.
+
 Every number below comes from [`docs/demos`](../demos/README.md) and [`docs/PERFORMANCE.md`](../PERFORMANCE.md). If the numbers change, update them here before posting.
 
 Assets:
@@ -15,41 +17,7 @@ Assets:
 
 ## Hacker News (Show HN)
 
-**Title** (80 characters maximum):
-
-```text
-Show HN: InsideRepo – Local, evidence-backed architecture maps for JS/TS repos
-```
-
-**URL:** `https://github.com/ParsaBazrpash/insiderepo`
-
-**First comment:**
-
-```text
-Hi HN, I built InsideRepo because getting oriented in an unfamiliar JavaScript or TypeScript codebase still means opening files one by one until a mental model forms.
-
-You point it at a local directory (or a public GitHub URL) and it opens a local workspace with:
-
-- the directory and module structure, with source previews
-- change impact: what depends on a file, directly and transitively, with the import path that connects them and the tests that cover them
-- static call paths from a route or function
-- circular dependencies, API routes (Next.js, Express), and an onboarding reading order
-- a diff of the architecture between two Git revisions
-
-Two design choices I care about:
-
-1. It never runs your code. Files are parsed with the TypeScript Compiler API, nothing is installed or built, and revision comparison reads Git objects with ls-tree/cat-file so repository hooks and filters can't run. The server binds to 127.0.0.1, rejects non-loopback Host/Origin headers, and there's no telemetry.
-
-2. Every relationship has evidence and a confidence level: verified (syntax or resolution), inferred (a framework convention), or unresolved. When it can't prove a call target, it says so rather than guessing. That makes call resolution conservative: on Express 5.1.0 it verifies 296 calls and reports 601 as unresolved. All 601 are express() calls in the tests and examples, which go through index.js's `module.exports = require('./lib/express')` re-export, a chain it doesn't follow yet.
-
-Some numbers from an Apple M4: a 10,000-module synthetic repo (442k lines) analyzes in ~3.7 s; the compiled next/dist package (4,334 files, 1.16M lines) in ~10 s. Views are capped at 260 nodes, and layout runs on the main thread.
-
-Limitations: JS/TS only, static analysis only, Windows not verified yet, and this is a release candidate. The repo has a reproducible demo page generated from real output (including Express) and a list of open issues if you'd like to help.
-
-  npx insiderepo@next /path/to/repo
-
-I'd especially like to hear about relationships it gets wrong.
-```
+Do not use generated or AI-edited submission text on Hacker News. The current HN guidelines prohibit it. The founder must write the title, submission, and comments personally. Use only the verified factual talking points in [`MARKETING.md`](../../MARKETING.md#hacker-news--show-hn--founder-only-factual-notes), then respond to the discussion in the founder's own words. Never ask for votes.
 
 ---
 

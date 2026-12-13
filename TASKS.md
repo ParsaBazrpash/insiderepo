@@ -40,13 +40,15 @@ Updated: 2026-12-13
 - [x] Milestone 7 launch preparation: original storefront demo repository, reproducible `pnpm demos` output including Express 5.1.0, real screenshots and an animated walkthrough via `pnpm media`, rewritten README, full documentation set, community templates and Code of Conduct, good-first-issue list, `0.1.0-rc.1` version and release notes, an approval-gated release workflow, and launch drafts.
 - [x] Improve CommonJS analysis (parent-directory, member, called, and bare requires; analysis version `0.4.0`) and fix the 145-second ELK layout at 260 nodes.
 - [x] Phase 10 release preparation: current npm-name check, metadata/content audit, Node 22 build target, clean install/uninstall verification, cross-platform compatibility CI, provenance-capable token/OIDC release paths, generated third-party notices, dependency/security report, rollback procedure, and exact release commands in `docs/release-readiness.md`.
+- [x] Phase 11 developer relations preparation: real short demo and refreshed screenshots, deterministic social previews, five pinned open-source architecture breakdowns, optimized README, repository metadata recommendations, seven platform-specific campaign kits, founder-only Show HN facts, ten technical content concepts, ethical measurement, and a 30-day organic-growth calendar in `MARKETING.md` and `GROWTH.md`.
 
 ## Awaiting product-owner approval
 
 - [ ] Publish `insiderepo@0.1.0-rc.1` to npm under the `next` tag through `.github/workflows/release.yml`. The tarball is verified locally with `pnpm package:test`; do not publish without approval. See [docs/releasing.md](docs/releasing.md).
 - [ ] Repository settings: enable private vulnerability reporting (required by `SECURITY.md`), create the `npm-release` environment with required reviewers and the `NPM_TOKEN` secret, add a description and topics, and create the `triage`, `analysis`, `good first issue`, and `help wanted` labels.
 - [ ] Add a Code of Conduct enforcement contact to `CODE_OF_CONDUCT.md`.
-- [ ] Approve and post launch announcements from [docs/launch/drafts.md](docs/launch/drafts.md).
+- [ ] Approve the repository description, topics, social preview, and staggered platform campaigns in [MARKETING.md](MARKETING.md); nothing has been posted or changed externally.
+- [ ] Begin the 30-day calendar in [GROWTH.md](GROWTH.md) only after the npm release and release-commit CI gates pass.
 - [ ] Observe the new macOS Node 22, Windows Node 22, and Linux Node 24/26 package compatibility jobs passing on the release commit; do not describe Windows as verified before then.
 - [ ] Approve the bundled-dependency license inventory, especially EPL-2.0 and CC-BY-4.0 obligations.
 
